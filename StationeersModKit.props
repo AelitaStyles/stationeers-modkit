@@ -1,0 +1,20 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+	<!--
+		Shared source-package import for Stationeers Mod Kit.
+		Compiles directly into the consuming mod's assembly with zero extra Workshop dependencies
+		and zero BepInEx assembly-version collisions.
+
+		Usage in your mod's .csproj:
+			<Import Project="../stationeers-modkit/StationeersModKit.props" />
+
+		Client-only mods without a LaunchPadBooster reference can opt out of networking helpers:
+			<PropertyGroup>
+				<StationeersModKitNetworking>false</StationeersModKitNetworking>
+			</PropertyGroup>
+	-->
+	<ItemGroup>
+		<Compile Include="$(MSBuildThisFileDirectory)src/Core/**/*.cs" LinkBase="StationeersModKit" />
+		<Compile Include="$(MSBuildThisFileDirectory)src/Compat/**/*.cs" LinkBase="StationeersModKit" />
+		<Compile Include="$(MSBuildThisFileDirectory)src/Networking/**/*.cs" LinkBase="StationeersModKit/Networking" Condition="'$(StationeersModKitNetworking)' != 'false'" />
+	</ItemGroup>
+</Project>

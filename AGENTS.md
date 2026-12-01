@@ -1,0 +1,15 @@
+# Stationeers Mod Kit Agent Notes
+
+## Structure & Consumption
+- Source-only MSBuild `.props` package (`StationeersModKit.props`); compiles directly into consuming mods' assemblies with zero extra runtime DLLs or BepInEx dependency collisions.
+- `src/Core/**/*.cs` and `src/Compat/**/*.cs` compile with `LinkBase="StationeersModKit"`.
+- `src/Networking/**/*.cs` compiles with `LinkBase="StationeersModKit/Networking"` when `$(StationeersModKitNetworking) != 'false'`. Client-only mods without `LaunchPadBooster` set `<StationeersModKitNetworking>false</StationeersModKitNetworking>`.
+
+## Design Invariants
+- Target `net48` with `LangVersion latest`; avoid nullable reference type syntax or .NET 5+ APIs so any Stationeers mod project can import it cleanly.
+- Keep `ModLifecycle` an instance class (never a single shared static) so independent mods own isolated registries.
+- Never permanently cache negative cross-mod reflection checks; use `AssemblyProbe` so newly loaded assemblies trigger a fresh probe.
+- Guard all runtime Harmony patches and type lookups against reflection/patching exceptions so optional third-party mod integrations fail softly.
+
+## Conventions
+- Tabs, file-scoped namespaces (`Stationeers.ModKit` / `Stationeers.ModKit.Networking`), `// SPDX-License-Identifier: MIT` header on `.cs` files, British English in comments/docs, concise XML `<summary>` docs on all public types and members.

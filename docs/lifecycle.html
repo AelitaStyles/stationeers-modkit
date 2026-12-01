@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Lifecycle &amp; Lifetime — Stationeers Mod Kit</title>
+	<meta name="description" content="API reference for ModLifecycle and ThingLifetime in Stationeers Mod Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers Mod Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./lifecycle.html" aria-current="page">Lifecycle &amp; Lifetime</a></li>
+					<li><a href="./compat-networking.html">Compat &amp; Networking</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main-content" class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li>
+					<a href="#mod-lifecycle"><code>ModLifecycle</code></a>
+					<ul>
+						<li><a href="#mod-lifecycle-example">Wiring example</a></li>
+					</ul>
+				</li>
+				<li>
+					<a href="#thing-lifetime"><code>ThingLifetime</code></a>
+					<ul>
+						<li><a href="#thing-lifetime-examples">Usage examples</a></li>
+					</ul>
+				</li>
+			</ul>
+		</aside>
+
+		<div class="page-content">
+			<section class="page-intro">
+				<h1>Lifecycle &amp; Lifetime</h1>
+				<p class="lead">
+					Core helpers in <code>Stationeers.ModKit</code> (<code>src/Core/</code>) for world-unload,
+					prefab-reset, and plugin-shutdown callbacks, plus Unity/<code>Thing</code> lifetime guards,
+					float sanitisation, and ISO-8601 build timestamp parsing.
+				</p>
+			</section>
+
+			<section aria-labelledby="mod-lifecycle">
+				<h2 id="mod-lifecycle"><code>ModLifecycle</code></h2>
+				<p class="decl">public sealed class ModLifecycle &middot; Stationeers.ModKit &middot; src/Core/ModLifecycle.cs</p>
+				<p>
+					Coordinates three teardown phases: clearing per-world state on <code>WorldManager.ClearWorld</code>,
+					dropping static prefab/material caches on <code>Prefab.Clear</code>, and tearing down Harmony
+					patches or native resources in plugin <code>OnDestroy</code>.
+				</p>
+				<ul>
+					<li><code>null</code> and duplicate delegate registrations are ignored.</li>
+					<li>Each <code>Run*</code> method snapshots its callback list (<code>list.ToArray()</code>) before invoking, so callbacks that call <code>Clear()</code> or register new callbacks during teardown will not throw collection-modified exceptions.</li>
+					<li>Each callback runs inside its own <code>try</code>/<code>catch</code>; failures are passed to the optional <code>onError</code> handler while remaining callbacks still execute.</li>
+					<li><code>RunClearWorld</code> and <code>RunClearPrefabs</code> run in registration order (FIFO); <code>RunShutdown</code> runs in reverse registration order (LIFO).</li>
+				</ul>
+
+				<div class="callout callout-info">
+					<span class="callout-title">One instance per mod</span>
+					<p>
+						<code>ModLifecycle</code> is an instance class rather than a shared static registry. Hold one
+						<code>internal static readonly ModLifecycle Lifecycle = new();</code> on your plugin class so
+						independent mods do not interfere with each other's callbacks.
+					</p>
+				</div>
+
+				<div tabindex="0" role="region" aria-labelledby="mod-lifecycle-api-caption" class="table-wrapper">
+					<table>
+						<caption id="mod-lifecycle-api-caption">ModLifecycle public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Method</th>
+								<th scope="col">Order</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Method"><code>void OnClearWorld(Action callback)</code></td>
+								<td data-label="Order">Registration</td>
+								<td data-label="Behaviour">Registers a callback for <code>RunClearWorld</code> (typically triggered from a <code>WorldManager.ClearWorld</code> postfix). Ignores <code>null</code> and duplicates.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>void OnClearPrefabs(Action callback)</code></td>
+								<td data-label="Order">Registration</td>
+								<td data-label="Behaviour">Registers a callback for <code>RunClearPrefabs</code> (typically triggered from a <code>Prefab.Clear</code> postfix). Ignores <code>null</code> and duplicates.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>void OnShutdown(Action callback)</code></td>
+								<td data-label="Order">Reverse registration</td>
+								<td data-label="Behaviour">Registers a callback for <code>RunShutdown</code> (typically triggered from plugin <code>OnDestroy</code>). Ignores <code>null</code> and duplicates.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>void RunClearWorld(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Order">Forward (FIFO)</td>
+								<td data-label="Behaviour">Snapshots and invokes all world-clear callbacks in registration order. Catches exceptions per callback and forwards them to <code>onError</code> if provided.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>void RunClearPrefabs(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Order">Forward (FIFO)</td>
+								<td data-label="Behaviour">Snapshots and invokes all prefab-clear callbacks in registration order. Catches exceptions per callback and forwards them to <code>onError</code> if provided.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>void RunShutdown(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Order">Reverse (LIFO)</td>
+								<td data-label="Behaviour">Snapshots and invokes all shutdown callbacks in reverse registration order. Catches exceptions per callback and forwards them to <code>onError</code> if provided.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>void Clear()</code></td>
+								<td data-label="Order">&mdash;</td>
+								<td data-label="Behaviour">Removes all callbacks from the world-clear, prefab-clear, and shutdown lists on this instance.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3 id="mod-lifecycle-example">Wiring example</h3>
+				<pre><code class="language-csharp">using Assets.Scripts;
+using Assets.Scripts.Objects;
+using BepInEx;
+using BepInEx.Logging;
+using HarmonyLib;
+using Stationeers.ModKit;
+
+namespace MyMod;
+
+[BepInPlugin("uk.example.mymod", "My Mod", "1.0.0")]
+public sealed class MyModPlugin : BaseUnityPlugin {
+	internal static readonly ModLifecycle Lifecycle = new();
+	internal static ManualLogSource Log;
+
+	private Harmony _harmony;
+
+	private void Awake() {
+		Log = Logger;
+
+		// Per-world state resets (FIFO).
+		Lifecycle.OnClearWorld(SessionTracker.Reset);
+		Lifecycle.OnClearWorld(HudController.HideAndReset);
+
+		// Static prefab, sprite, and material caches (FIFO).
+		Lifecycle.OnClearPrefabs(CustomPrefabFactory.ResetCaches);
+
+		// Plugin shutdown (LIFO: RenderTexturePool.DisposeAll runs first, then UnpatchSelf).
+		Lifecycle.OnShutdown(() =&gt; _harmony?.UnpatchSelf());
+		Lifecycle.OnShutdown(RenderTexturePool.DisposeAll);
+
+		_harmony = new Harmony("uk.example.mymod");
+		_harmony.PatchAll();
+	}
+
+	private void OnDestroy() {
+		Lifecycle.RunShutdown(ex =&gt; Log.LogError($"Shutdown error: {ex}"));
+		Lifecycle.Clear();
+	}
+}
+
+[HarmonyPatch]
+internal static class WorldAndPrefabPatches {
+	[HarmonyPostfix]
+	[HarmonyPatch(typeof(WorldManager), nameof(WorldManager.ClearWorld))]
+	private static void ClearWorldPostfix() {
+		MyModPlugin.Lifecycle.RunClearWorld(ex =&gt; MyModPlugin.Log.LogError($"ClearWorld error: {ex}"));
+	}
+
+	[HarmonyPostfix]
+	[HarmonyPatch(typeof(Prefab), nameof(Prefab.Clear))]
+	private static void ClearPrefabsPostfix() {
+		MyModPlugin.Lifecycle.RunClearPrefabs(ex =&gt; MyModPlugin.Log.LogError($"ClearPrefabs error: {ex}"));
+	}
+}</code></pre>
+			</section>
+
+			<section aria-labelledby="thing-lifetime">
+				<h2 id="thing-lifetime"><code>ThingLifetime</code></h2>
+				<p class="decl">public static class ThingLifetime &middot; Stationeers.ModKit &middot; src/Core/ThingLifetime.cs</p>
+				<p>
+					Extension guards for checking whether a cached <code>Thing</code> or <code>UnityEngine.Object</code>
+					is still alive, float sanitisation for IC10/network values, and UTC ISO-8601 timestamp parsing.
+				</p>
+
+				<div tabindex="0" role="region" aria-labelledby="thing-lifetime-api-caption" class="table-wrapper">
+					<table>
+						<caption id="thing-lifetime-api-caption">ThingLifetime public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>bool IsAlive(this Thing thing)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Returns <code>true</code> when <code>thing != null &amp;&amp; !thing.BeingDestroyed</code>. Catches both destroyed Unity objects and Stationeers <code>Thing</code> instances mid-teardown.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsAlive(this UnityEngine.Object obj)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Returns <code>true</code> when <code>obj != null</code>, invoking Unity's overloaded equality operator so destroyed native objects evaluate to <code>false</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>float SanitizeFloat(float value, float fallback, float min, float max)</code></td>
+								<td data-label="Returns"><code>float</code></td>
+								<td data-label="Behaviour">Returns <code>fallback</code> if <code>value</code> is <code>float.NaN</code> or infinite (<code>float.IsInfinity</code>); otherwise clamps <code>value</code> to the inclusive range <code>[min, max]</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>DateTime ParseBuildTime(string isoTimestamp)</code></td>
+								<td data-label="Returns"><code>DateTime</code></td>
+								<td data-label="Behaviour">Parses a UTC ISO-8601 timestamp using <code>CultureInfo.InvariantCulture</code> and <code>DateTimeStyles.RoundtripKind</code>. Returns <code>DateTime.MinValue</code> if null, whitespace, or unparseable.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<div class="callout callout-warn">
+					<span class="callout-title">Why <code>thing != null</code> alone is not enough for Stationeers <code>Thing</code>s</span>
+					<p>
+						A <code>Thing</code> can have <code>BeingDestroyed == true</code> before Unity completes native
+						destruction. Calling <code>thing.IsAlive()</code> checks both Unity lifetime and
+						<code>!thing.BeingDestroyed</code>, preventing stale reads on deconstructed structures or
+						unloading worlds.
+					</p>
+				</div>
+
+				<h3 id="thing-lifetime-examples">Usage examples</h3>
+
+				<h4>Guarding cached <code>Thing</code> and Unity component references</h4>
+				<pre><code class="language-csharp">using Assets.Scripts.Objects;
+using Stationeers.ModKit;
+using UnityEngine;
+
+internal sealed class TargetTracker {
+	private Thing _trackedDevice;
+	private Renderer _highlightRenderer;
+
+	public void Tick() {
+		if (!_trackedDevice.IsAlive()) {
+			_trackedDevice = null;
+			return;
+		}
+
+		if (_highlightRenderer.IsAlive()) {
+			_highlightRenderer.enabled = _trackedDevice.OnOff;
+		}
+	}
+}</code></pre>
+
+				<h4>Sanitising floats from IC10 logic writes or network messages</h4>
+				<pre><code class="language-csharp">using Stationeers.ModKit;
+
+float safeBrightness = ThingLifetime.SanitizeFloat(
+	value: incomingLogicValue,
+	fallback: 1.0f,
+	min: 0.0f,
+	max: 1.0f
+);</code></pre>
+
+				<h4>Parsing a generated UTC ISO-8601 build timestamp</h4>
+				<pre><code class="language-csharp">using System;
+using Stationeers.ModKit;
+
+DateTime builtUtc = ThingLifetime.ParseBuildTime("2026-04-15T18:30:00Z");
+if (builtUtc != DateTime.MinValue) {
+	MyModPlugin.Log.LogInfo($"Built at {builtUtc:yyyy-MM-dd HH:mm} UTC");
+}</code></pre>
+			</section>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers Mod Kit &middot; Namespace <code>Stationeers.ModKit</code> &middot; MIT Licence</p>
+		</div>
+	</footer>
+	<script defer src="./search-index.js"></script>
+	<script defer src="./search.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-core.min.js" data-manual></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-clike.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-csharp.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-markup.min.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			if (!window.Prism) {
+				return;
+			}
+			document.querySelectorAll("td:first-child > code").forEach(function (el) {
+				if (!el.querySelector("a") && !el.className) {
+					el.className = "language-csharp";
+				}
+			});
+			Prism.highlightAll();
+		});
+	</script>
+</body>
+</html>

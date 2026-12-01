@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Overview — Stationeers Mod Kit</title>
+	<meta name="description" content="Source-only MSBuild package for Stationeers BepInEx and StationeersLaunchPad mods: lifecycle registries, Thing lifetime guards, soft cross-mod compatibility, and LaunchPadBooster version validation.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers Mod Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html" aria-current="page">Overview</a></li>
+					<li><a href="./lifecycle.html">Lifecycle &amp; Lifetime</a></li>
+					<li><a href="./compat-networking.html">Compat &amp; Networking</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main-content" class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#modules">Modules</a></li>
+				<li><a href="#installation">Installation</a></li>
+				<li><a href="#quick-start">Quick start</a></li>
+			</ul>
+		</aside>
+
+		<div class="page-content">
+			<section class="page-intro">
+				<h1>Stationeers Mod Kit</h1>
+				<p class="lead">
+					MSBuild source package (<code>net48</code>, <code>LangVersion latest</code>) providing per-mod
+					lifecycle teardown registries, <code>Thing</code> and Unity lifetime guards, soft cross-mod
+					reflection/patching helpers, and Major.Minor multiplayer version validation. Imported as a
+					<code>.props</code> file so the C# sources compile straight into your mod DLL—no extra Workshop
+					dependency and no BepInEx assembly version clashes.
+				</p>
+			</section>
+
+			<section aria-labelledby="modules">
+				<h2 id="modules">Modules</h2>
+				<div tabindex="0" role="region" aria-labelledby="modules-table-caption" class="table-wrapper">
+					<table>
+						<caption id="modules-table-caption">Types in Stationeers.ModKit and MSBuild inclusion rules</caption>
+						<thead>
+							<tr>
+								<th scope="col">Type</th>
+								<th scope="col">Namespace</th>
+								<th scope="col">Included</th>
+								<th scope="col">Purpose</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Type"><code><a href="./lifecycle.html#mod-lifecycle">ModLifecycle</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Core/</code>)</td>
+								<td data-label="Purpose">Per-mod callback registry for <code>WorldManager.ClearWorld</code>, <code>Prefab.Clear</code>, and plugin shutdown with exception isolation.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./lifecycle.html#thing-lifetime">ThingLifetime</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Core/</code>)</td>
+								<td data-label="Purpose"><code>IsAlive</code> extension guards for <code>Thing</code> and <code>UnityEngine.Object</code>, <code>SanitizeFloat</code>, and ISO-8601 <code>ParseBuildTime</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./compat-networking.html#assembly-probe">AssemblyProbe</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Compat/</code>)</td>
+								<td data-label="Purpose">Tracks loaded <code>AppDomain</code> assembly counts so optional cross-mod probes re-run if assemblies load later.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./compat-networking.html#soft-mod-compat">SoftModCompat</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Compat/</code>)</td>
+								<td data-label="Purpose">Exception-safe <code>AccessTools.TypeByName</code> lookup and runtime Harmony patching for optional third-party mod integrations.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./compat-networking.html#version-validator">MajorMinorVersionValidator</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit.Networking</code></td>
+								<td data-label="Included">Unless <code>StationeersModKitNetworking=false</code></td>
+								<td data-label="Purpose"><code>LaunchPadBooster.Networking.IVersionValidator</code> accepting peers whose Major.Minor versions match.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="installation">
+				<h2 id="installation">Installation</h2>
+				<p>
+					Clone <code>stationeers-modkit</code> beside your mod repository (or pass
+					<code>-p:StationeersModKitDir=/path/to/stationeers-modkit</code> at build time):
+				</p>
+				<pre><code class="language-plaintext">projects/
+├── stationeers-modkit/
+│   ├── StationeersModKit.props
+│   └── src/
+└── my-stationeers-mod/
+    └── MyMod.csproj</code></pre>
+
+				<p>
+					Import <code>StationeersModKit.props</code> in your <code>.csproj</code> with a
+					<code>BeforeBuild</code> check so missing checkouts fail immediately:
+				</p>
+				<pre><code class="language-xml">&lt;Project Sdk="Microsoft.NET.Sdk"&gt;
+	&lt;PropertyGroup&gt;
+		&lt;TargetFramework&gt;net48&lt;/TargetFramework&gt;
+		&lt;LangVersion&gt;latest&lt;/LangVersion&gt;
+		&lt;StationeersModKitDir Condition="'$(StationeersModKitDir)' == ''"&gt;../stationeers-modkit&lt;/StationeersModKitDir&gt;
+	&lt;/PropertyGroup&gt;
+
+	&lt;Import Project="$(StationeersModKitDir)/StationeersModKit.props"
+	        Condition="Exists('$(StationeersModKitDir)/StationeersModKit.props')" /&gt;
+
+	&lt;Target Name="CheckStationeersModKit" BeforeTargets="BeforeBuild"&gt;
+		&lt;Error Condition="!Exists('$(StationeersModKitDir)/StationeersModKit.props')"
+		       Text="Could not find StationeersModKit at '$(StationeersModKitDir)'. Clone stationeers-modkit beside this repo or pass -p:StationeersModKitDir=/path/to/stationeers-modkit." /&gt;
+	&lt;/Target&gt;
+&lt;/Project&gt;</code></pre>
+
+				<h3>Opting out of networking helpers</h3>
+				<p>
+					<code>MajorMinorVersionValidator</code> references <code>LaunchPadBooster.Networking</code>.
+					Client-only mods that do not reference <code>LaunchPadBooster</code> should set
+					<code>StationeersModKitNetworking</code> to <code>false</code> <em>above</em> the
+					<code>&lt;Import&gt;</code> line (MSBuild evaluates the condition at import time):
+				</p>
+				<pre><code class="language-xml">&lt;PropertyGroup&gt;
+	&lt;StationeersModKitDir Condition="'$(StationeersModKitDir)' == ''"&gt;../stationeers-modkit&lt;/StationeersModKitDir&gt;
+	&lt;StationeersModKitNetworking&gt;false&lt;/StationeersModKitNetworking&gt;
+&lt;/PropertyGroup&gt;
+
+&lt;Import Project="$(StationeersModKitDir)/StationeersModKit.props"
+        Condition="Exists('$(StationeersModKitDir)/StationeersModKit.props')" /&gt;</code></pre>
+			</section>
+
+			<section aria-labelledby="quick-start">
+				<h2 id="quick-start">Quick start</h2>
+				<pre><code class="language-csharp">using Assets.Scripts;
+using Assets.Scripts.Objects;
+using BepInEx;
+using HarmonyLib;
+using LaunchPadBooster;
+using Stationeers.ModKit;
+using Stationeers.ModKit.Networking;
+
+namespace ExampleMod;
+
+[BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+public sealed class ExamplePlugin : BaseUnityPlugin {
+	public const string PluginGuid = "uk.example.stationeers.examplemod";
+	public const string PluginName = "Example Mod";
+	public const string PluginVersion = "1.2.0";
+
+	internal static readonly ModLifecycle Lifecycle = new();
+	private Harmony _harmony;
+
+	private void Awake() {
+		var boosterMod = new Mod(PluginName, PluginVersion);
+		boosterMod.Networking.Required = true;
+		boosterMod.Networking.VersionValidator = new MajorMinorVersionValidator(PluginVersion);
+
+		Lifecycle.OnClearWorld(MyCache.ClearSession);
+		Lifecycle.OnClearPrefabs(MyPrefabs.Reset);
+		Lifecycle.OnShutdown(() =&gt; _harmony?.UnpatchSelf());
+
+		_harmony = new Harmony(PluginGuid);
+		_harmony.PatchAll();
+	}
+
+	private void OnDestroy() {
+		Lifecycle.RunShutdown(ex =&gt; Logger.LogError($"Shutdown callback failed: {ex}"));
+	}
+}
+
+[HarmonyPatch]
+internal static class LifecycleHooks {
+	[HarmonyPostfix]
+	[HarmonyPatch(typeof(WorldManager), nameof(WorldManager.ClearWorld))]
+	private static void OnClearWorldPostfix() {
+		ExamplePlugin.Lifecycle.RunClearWorld();
+	}
+
+	[HarmonyPostfix]
+	[HarmonyPatch(typeof(Prefab), nameof(Prefab.Clear))]
+	private static void OnClearPrefabsPostfix() {
+		ExamplePlugin.Lifecycle.RunClearPrefabs();
+	}
+}</code></pre>
+			</section>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers Mod Kit &middot; Namespace <code>Stationeers.ModKit</code> &middot; MIT Licence</p>
+		</div>
+	</footer>
+	<script defer src="./search-index.js"></script>
+	<script defer src="./search.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-core.min.js" data-manual></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-clike.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-csharp.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-markup.min.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			if (!window.Prism) {
+				return;
+			}
+			document.querySelectorAll("td:first-child > code").forEach(function (el) {
+				if (!el.querySelector("a") && !el.className) {
+					el.className = "language-csharp";
+				}
+			});
+			Prism.highlightAll();
+		});
+	</script>
+</body>
+</html>

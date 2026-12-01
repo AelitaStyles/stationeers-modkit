@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Compat &amp; Networking — Stationeers Mod Kit</title>
+	<meta name="description" content="API reference for AssemblyProbe, SoftModCompat, and MajorMinorVersionValidator in Stationeers Mod Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers Mod Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./lifecycle.html">Lifecycle &amp; Lifetime</a></li>
+					<li><a href="./compat-networking.html" aria-current="page">Compat &amp; Networking</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main-content" class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#assembly-probe"><code>AssemblyProbe</code></a></li>
+				<li>
+					<a href="#soft-mod-compat"><code>SoftModCompat</code></a>
+					<ul>
+						<li><a href="#compat-example">Optional compat example</a></li>
+					</ul>
+				</li>
+				<li>
+					<a href="#version-validator"><code>MajorMinorVersionValidator</code></a>
+					<ul>
+						<li><a href="#networking-example">LaunchPadBooster setup</a></li>
+					</ul>
+				</li>
+			</ul>
+		</aside>
+
+		<div class="page-content">
+			<section class="page-intro">
+				<h1>Compat &amp; Networking</h1>
+				<p class="lead">
+					Optional third-party mod integration helpers in <code>Stationeers.ModKit</code>
+					(<code>src/Compat/</code>) and <code>LaunchPadBooster</code> multiplayer version validation in
+					<code>Stationeers.ModKit.Networking</code> (<code>src/Networking/</code>).
+				</p>
+			</section>
+
+			<section aria-labelledby="assembly-probe">
+				<h2 id="assembly-probe"><code>AssemblyProbe</code></h2>
+				<p class="decl">public sealed class AssemblyProbe &middot; Stationeers.ModKit &middot; src/Compat/SoftModCompat.cs</p>
+				<p>
+					Without a compile-time reference or <code>[BepInDependency]</code> attribute, BepInEx may load an
+					optional third-party mod <em>after</em> your plugin's <code>Awake()</code> runs. A plain
+					<code>_probed</code> boolean permanently caches a miss if the first check runs too early.
+					<code>AssemblyProbe</code> records <code>AppDomain.CurrentDomain.GetAssemblies().Length</code>
+					(initialised to <code>-1</code>), skipping work when the count is unchanged and re-running the
+					probe if another assembly loads later.
+				</p>
+
+				<div tabindex="0" role="region" aria-labelledby="assembly-probe-api-caption" class="table-wrapper">
+					<table>
+						<caption id="assembly-probe-api-caption">AssemblyProbe public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Method</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Method"><code>bool ShouldProbe()</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Compares <code>AppDomain.CurrentDomain.GetAssemblies().Length</code> against the last recorded count. Returns <code>false</code> if unchanged; otherwise updates the count and returns <code>true</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>void ProbeIfNeeded(Action probe)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Invokes <code>probe()</code> when <code>probe != null &amp;&amp; ShouldProbe()</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>void Reset()</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Resets the recorded assembly count to <code>-1</code> so the next call to <code>ShouldProbe()</code> returns <code>true</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="soft-mod-compat">
+				<h2 id="soft-mod-compat"><code>SoftModCompat</code></h2>
+				<p class="decl">public static class SoftModCompat &middot; Stationeers.ModKit &middot; src/Compat/SoftModCompat.cs</p>
+				<p>
+					Wraps <code>HarmonyLib.AccessTools</code> type lookup and runtime Harmony patching so optional
+					third-party integrations fail softly when another mod is absent, updated, or throws reflection
+					errors.
+				</p>
+
+				<div tabindex="0" role="region" aria-labelledby="soft-mod-compat-api-caption" class="table-wrapper">
+					<table>
+						<caption id="soft-mod-compat-api-caption">SoftModCompat public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>bool TryFindType(string fullTypeName, out Type type)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Returns <code>false</code> (with <code>type = null</code>) if <code>fullTypeName</code> is null/whitespace. Otherwise resolves via <code>AccessTools.TypeByName(fullTypeName)</code> inside a <code>try</code>/<code>catch</code>, swallowing reflection errors from unrelated assemblies.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryPatch(Harmony harmony, MethodBase target, MethodInfo prefix = null, MethodInfo postfix = null, MethodInfo transpiler = null, MethodInfo finalizer = null, Action&lt;string&gt; logWarning = null)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Returns <code>false</code> if <code>harmony</code> or <code>target</code> is <code>null</code>, or if all four patch handles are <code>null</code>. Applies <code>harmony.Patch(...)</code> inside a <code>try</code>/<code>catch</code>; on failure invokes <code>logWarning</code> with <code>"Failed to patch {owner}.{target.Name}: {ex.Message}"</code> (using <code>"&lt;global&gt;"</code> if <code>DeclaringType</code> is null) and returns <code>false</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryPatch(Harmony harmony, Type patchHolder, MethodBase target, string prefix = null, string postfix = null, string transpiler = null, string finalizer = null, Action&lt;string&gt; logWarning = null)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Resolves each non-null method name on <code>patchHolder</code> via <code>AccessTools.Method(patchHolder, name)</code> and delegates to the <code>MethodInfo</code> overload. Returns <code>false</code> if <code>patchHolder == null</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<div class="callout callout-tip">
+					<span class="callout-title">Prefer <code>AccessTools.DeclaredMethod</code> for mod-specific methods</span>
+					<p>
+						When looking up a method on a third-party type returned by <code>TryFindType</code>, use
+						<code>AccessTools.DeclaredMethod(targetType, "MethodName")</code> so you patch only a method
+						declared directly on that class rather than an inherited vanilla <code>Thing</code> or
+						<code>Structure</code> method.
+					</p>
+				</div>
+
+				<h3 id="compat-example">Optional compat example</h3>
+				<pre><code class="language-csharp">using System;
+using System.Reflection;
+using HarmonyLib;
+using Stationeers.ModKit;
+
+namespace MyMod.Compat;
+
+internal static class OptionalConsoleCompat {
+	private static readonly AssemblyProbe Probe = new();
+	private static bool _patched;
+	private static Type _targetType;
+
+	// Safe to call from Awake() and again lazily (e.g. on world load).
+	public static void TryInstall(Harmony harmony, Action&lt;string&gt; logWarning) {
+		if (_patched) {
+			return;
+		}
+
+		Probe.ProbeIfNeeded(() =&gt; {
+			if (!SoftModCompat.TryFindType("ThirdPartyMod.CustomConsole", out _targetType)) {
+				return;
+			}
+
+			MethodInfo targetMethod = AccessTools.DeclaredMethod(_targetType, "OnLabelChanged");
+			if (targetMethod == null) {
+				logWarning?.Invoke("ThirdPartyMod.CustomConsole.OnLabelChanged not found; skipping compat.");
+				return;
+			}
+
+			_patched = SoftModCompat.TryPatch(
+				harmony: harmony,
+				patchHolder: typeof(OptionalConsoleCompat),
+				target: targetMethod,
+				postfix: nameof(OnLabelChangedPostfix),
+				logWarning: logWarning
+			);
+		});
+	}
+
+	private static void OnLabelChangedPostfix(object __instance) {
+		if (_targetType == null || !_targetType.IsInstanceOfType(__instance)) {
+			return;
+		}
+		// React to third-party console update here.
+	}
+}</code></pre>
+			</section>
+
+			<section aria-labelledby="version-validator">
+				<h2 id="version-validator"><code>MajorMinorVersionValidator</code></h2>
+				<p class="decl">public sealed class MajorMinorVersionValidator : IVersionValidator &middot; Stationeers.ModKit.Networking &middot; src/Networking/MajorMinorVersionValidator.cs</p>
+
+				<div class="callout callout-info">
+					<span class="callout-title">Optional networking module</span>
+					<p>
+						Compiled only when <code>StationeersModKitNetworking</code> is not <code>false</code>.
+						Client-only mods without a <code>LaunchPadBooster</code> reference should set
+						<code>&lt;StationeersModKitNetworking&gt;false&lt;/StationeersModKitNetworking&gt;</code>
+						above the <code>&lt;Import&gt;</code> in their <code>.csproj</code>.
+					</p>
+				</div>
+
+				<p>
+					Accepts multiplayer peers whose <code>Major.Minor</code> components match, so patch releases
+					(e.g. <code>1.2.1</code> connecting to a <code>1.2.0</code> server) remain compatible while
+					Minor or Major protocol bumps are rejected.
+				</p>
+
+				<div tabindex="0" role="region" aria-labelledby="version-validator-api-caption" class="table-wrapper">
+					<table>
+						<caption id="version-validator-api-caption">MajorMinorVersionValidator constructor and methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Member</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Member"><code>MajorMinorVersionValidator(string localVersion)</code></td>
+								<td data-label="Returns">Constructor</td>
+								<td data-label="Behaviour">Initialises the validator for <code>localVersion</code> (treating <code>null</code> as <code>string.Empty</code>) and pre-parses its Major and Minor components via <code>TryParseMajorMinor</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>bool ValidateVersion(string remoteVersion)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Returns <code>true</code> if both local and remote versions parse and share the same <code>Major</code> and <code>Minor</code> values. Falls back to exact <code>StringComparison.Ordinal</code> equality if either string cannot be parsed.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>static bool TryParseMajorMinor(string versionString, out int major, out int minor)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Sets <code>major = 0</code> and <code>minor = 0</code>, returning <code>false</code> for null/whitespace or unparseable strings. Strips any pre-release (<code>-</code>) or build metadata (<code>+</code>) suffix before calling <code>System.Version.TryParse</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3>Version matching outcomes</h3>
+				<div tabindex="0" role="region" aria-labelledby="version-examples-caption" class="table-wrapper">
+					<table>
+						<caption id="version-examples-caption">MajorMinorVersionValidator comparison outcomes</caption>
+						<thead>
+							<tr>
+								<th scope="col">Local version</th>
+								<th scope="col">Remote version</th>
+								<th scope="col">Accepted</th>
+								<th scope="col">Reason</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Local version"><code>1.2.0</code></td>
+								<td data-label="Remote version"><code>1.2.4</code></td>
+								<td data-label="Accepted">Yes</td>
+								<td data-label="Reason">Both parse to Major <code>1</code>, Minor <code>2</code>; patch differences are allowed.</td>
+							</tr>
+							<tr>
+								<td data-label="Local version"><code>1.2.0-beta.1+g9a1b2c</code></td>
+								<td data-label="Remote version"><code>1.2.3</code></td>
+								<td data-label="Accepted">Yes</td>
+								<td data-label="Reason"><code>-</code> pre-release and <code>+</code> metadata suffixes are stripped before parsing Major.Minor.</td>
+							</tr>
+							<tr>
+								<td data-label="Local version"><code>1.2.0</code></td>
+								<td data-label="Remote version"><code>1.3.0</code></td>
+								<td data-label="Accepted">No</td>
+								<td data-label="Reason">Minor versions differ (<code>2</code> vs <code>3</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Local version"><code>dev-local</code></td>
+								<td data-label="Remote version"><code>dev-local</code></td>
+								<td data-label="Accepted">Yes</td>
+								<td data-label="Reason">Unparseable strings fall back to exact ordinal comparison.</td>
+							</tr>
+							<tr>
+								<td data-label="Local version"><code>dev-local</code></td>
+								<td data-label="Remote version"><code>1.2.0</code></td>
+								<td data-label="Accepted">No</td>
+								<td data-label="Reason">Local version is unparseable; ordinal comparison returns <code>false</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3 id="networking-example">LaunchPadBooster setup</h3>
+				<pre><code class="language-csharp">using BepInEx;
+using LaunchPadBooster;
+using Stationeers.ModKit.Networking;
+
+namespace MyMultiplayerMod;
+
+[BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+public sealed class MyMultiplayerPlugin : BaseUnityPlugin {
+	public const string PluginGuid = "uk.example.mymultiplayermod";
+	public const string PluginName = "My Multiplayer Mod";
+	public const string PluginVersion = "2.1.0";
+
+	private void Awake() {
+		var mod = new Mod(PluginName, PluginVersion);
+		mod.Networking.Required = true;
+		mod.Networking.VersionValidator = new MajorMinorVersionValidator(PluginVersion);
+	}
+}</code></pre>
+			</section>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers Mod Kit &middot; Namespace <code>Stationeers.ModKit</code> &middot; MIT Licence</p>
+		</div>
+	</footer>
+	<script defer src="./search-index.js"></script>
+	<script defer src="./search.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-core.min.js" data-manual></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-clike.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-csharp.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-markup.min.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			if (!window.Prism) {
+				return;
+			}
+			document.querySelectorAll("td:first-child > code").forEach(function (el) {
+				if (!el.querySelector("a") && !el.className) {
+					el.className = "language-csharp";
+				}
+			});
+			Prism.highlightAll();
+		});
+	</script>
+</body>
+</html>
