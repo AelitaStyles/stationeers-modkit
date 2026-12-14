@@ -19,6 +19,8 @@
 	<ItemGroup>
 		<Compile Include="..\src\Core\ModLifecycle.cs" Link="Production\ModLifecycle.cs" />
 		<Compile Include="..\src\Core\ThingLifetime.cs" Link="Production\ThingLifetime.cs" />
-		<Compile Include="..\src\Networking\MajorMinorVersionValidator.cs" Link="Production\MajorMinorVersionValidator.cs" />
+		<Compile Include="..\src\Core\LogicValueHelper.cs" Link="Production\LogicValueHelper.cs" />
+		<Compile Include="..\src\Core\PayloadEncoding.cs" Link="Production\PayloadEncoding.cs" />
+		<Compile Include="..\src\Core\UnitFormatting.cs" Link="Production\UnitFormatting.cs" />
 	</ItemGroup>
 </Project>

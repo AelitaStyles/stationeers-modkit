@@ -4,7 +4,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="color-scheme" content="light dark">
-	<title>Lifecycle &amp; Lifetime — Stationeers Mod Kit</title>
+	<title>Lifecycle &amp; Lifetime | Stationeers Mod Kit</title>
 	<meta name="description" content="API reference for ModLifecycle and ThingLifetime in Stationeers Mod Kit.">
 	<link rel="stylesheet" href="./style.css">
 </head>
@@ -40,6 +40,10 @@
 						<li><a href="#thing-lifetime-examples">Usage examples</a></li>
 					</ul>
 				</li>
+				<li><a href="#core-utilities"><code>LogicValueHelper</code> &amp; <code>PayloadEncoding</code></a></li>
+				<li><a href="#thing-state-persistence"><code>ThingStatePersistence</code></a></li>
+				<li><a href="#binary-io-helper"><code>BinaryIoHelper</code></a></li>
+				<li><a href="#formatting-helpers"><code>UnitFormatting</code> &amp; <code>KeyLabelFormatter</code></a></li>
 			</ul>
 		</aside>
 
@@ -99,6 +103,11 @@
 								<td data-label="Behaviour">Registers a callback for <code>RunClearPrefabs</code> (typically triggered from a <code>Prefab.Clear</code> postfix). Ignores <code>null</code> and duplicates.</td>
 							</tr>
 							<tr>
+								<td data-label="Method"><code>void OnPrefabsLoaded(Action callback)</code></td>
+								<td data-label="Order">Registration</td>
+								<td data-label="Behaviour">Registers a callback for <code>RunPrefabsLoaded</code> (triggered via <code>Prefab.OnPrefabsLoaded</code>). Ignores <code>null</code> and duplicates.</td>
+							</tr>
+							<tr>
 								<td data-label="Method"><code>void OnShutdown(Action callback)</code></td>
 								<td data-label="Order">Reverse registration</td>
 								<td data-label="Behaviour">Registers a callback for <code>RunShutdown</code> (typically triggered from plugin <code>OnDestroy</code>). Ignores <code>null</code> and duplicates.</td>
@@ -114,13 +123,23 @@
 								<td data-label="Behaviour">Snapshots and invokes all prefab-clear callbacks in registration order. Catches exceptions per callback and forwards them to <code>onError</code> if provided.</td>
 							</tr>
 							<tr>
+								<td data-label="Method"><code>void RunPrefabsLoaded(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Order">Forward (FIFO)</td>
+								<td data-label="Behaviour">Snapshots and invokes all prefabs-loaded callbacks in registration order. Catches exceptions per callback and forwards them to <code>onError</code> if provided.</td>
+							</tr>
+							<tr>
 								<td data-label="Method"><code>void RunShutdown(Action&lt;Exception&gt; onError = null)</code></td>
 								<td data-label="Order">Reverse (LIFO)</td>
 								<td data-label="Behaviour">Snapshots and invokes all shutdown callbacks in reverse registration order. Catches exceptions per callback and forwards them to <code>onError</code> if provided.</td>
 							</tr>
 							<tr>
+								<td data-label="Method"><code>void Patch(Harmony harmony, Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Order">-</td>
+								<td data-label="Behaviour">Automatically patches <code>WorldManager.ClearWorld</code>, <code>Prefab.Clear</code>, and subscribes to <code>Prefab.OnPrefabsLoaded</code> for this lifecycle instance.</td>
+							</tr>
+							<tr>
 								<td data-label="Method"><code>void Clear()</code></td>
-								<td data-label="Order">&mdash;</td>
+								<td data-label="Order">-</td>
 								<td data-label="Behaviour">Removes all callbacks from the world-clear, prefab-clear, and shutdown lists on this instance.</td>
 							</tr>
 						</tbody>
@@ -214,6 +233,16 @@ internal static class WorldAndPrefabPatches {
 								<td data-label="Behaviour">Returns <code>true</code> when <code>obj != null</code>, invoking Unity's overloaded equality operator so destroyed native objects evaluate to <code>false</code>.</td>
 							</tr>
 							<tr>
+								<td data-label="Signature"><code>bool IsAlive(object obj)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Lifetime guard for reflection-held objects: checks non-null, destroyed <code>UnityEngine.Object</code>, and <code>Thing.BeingDestroyed</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsVisibleToCamera(this Thing thing, float maxDistance = 48f)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Returns <code>true</code> when <code>thing</code> is alive, unoccluded, within <code>maxDistance</code> metres of <code>Camera.main</code>, and roughly in front of the camera.</td>
+							</tr>
+							<tr>
 								<td data-label="Signature"><code>float SanitizeFloat(float value, float fallback, float min, float max)</code></td>
 								<td data-label="Returns"><code>float</code></td>
 								<td data-label="Behaviour">Returns <code>fallback</code> if <code>value</code> is <code>float.NaN</code> or infinite (<code>float.IsInfinity</code>); otherwise clamps <code>value</code> to the inclusive range <code>[min, max]</code>.</td>
@@ -278,6 +307,177 @@ DateTime builtUtc = ThingLifetime.ParseBuildTime("2026-04-15T18:30:00Z");
 if (builtUtc != DateTime.MinValue) {
 	MyModPlugin.Log.LogInfo($"Built at {builtUtc:yyyy-MM-dd HH:mm} UTC");
 }</code></pre>
+			</section>
+
+			<section aria-labelledby="core-utilities">
+				<h2 id="core-utilities"><code>LogicValueHelper</code> &amp; <code>PayloadEncoding</code></h2>
+				<p class="decl">public static class LogicValueHelper / PayloadEncoding &middot; Stationeers.ModKit &middot; src/Core/</p>
+				<div tabindex="0" role="region" aria-labelledby="core-utilities-caption" class="table-wrapper">
+					<table>
+						<caption id="core-utilities-caption">LogicValueHelper and PayloadEncoding public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>int LogicValueHelper.ClampToInt(double value)</code></td>
+								<td data-label="Returns"><code>int</code></td>
+								<td data-label="Behaviour">Rounds and clamps an IC10 <code>double</code> to <code>int</code> bounds without overflow. Returns <code>0</code> for <code>double.NaN</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>int LogicValueHelper.ClampToInt(double value, int min, int max)</code></td>
+								<td data-label="Returns"><code>int</code></td>
+								<td data-label="Behaviour">Rounds and clamps <code>value</code> to the inclusive range <code>[min, max]</code>. Returns <code>min</code> for <code>double.NaN</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string PayloadEncoding.Encode(string value)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Encodes a string as UTF-8 Base64 so delimiter characters never break separated payloads.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string PayloadEncoding.Decode(string encoded, string defaultValue = "")</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Decodes a UTF-8 Base64 token, returning <code>defaultValue</code> on null, empty, or malformed input.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool PayloadEncoding.TryDecode(string encoded, out string decoded)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Attempts to decode a UTF-8 Base64 token, returning <code>false</code> when null, empty, or malformed.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="thing-state-persistence">
+				<h2 id="thing-state-persistence"><code>ThingStatePersistence</code></h2>
+				<p class="decl">public static class ThingStatePersistence &middot; Stationeers.ModKit &middot; src/Core/ThingStatePersistence.cs</p>
+				<p>
+					Stores mod metadata inside vanilla or third-party <code>ThingSaveData.States</code> using a prefixed
+					<code>InteractableState</code> entry (Stationeers ignores unmatched state names), avoiding custom
+					<code>*SaveData</code> subclasses on structures you do not own.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="thing-state-persistence-caption" class="table-wrapper">
+					<table>
+						<caption id="thing-state-persistence-caption">ThingStatePersistence public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>void Write(ThingSaveData saveData, string prefix, string payload)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Replaces any existing entries matching <code>prefix</code> with a single entry carrying <code>payload</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Remove(ThingSaveData saveData, string prefix)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Removes all entries whose <code>StateName</code> starts with <code>prefix</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryRead(ThingSaveData saveData, string prefix, out string payload)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Reads the payload suffix of the first matching entry.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool WriteXml&lt;T&gt;(ThingSaveData saveData, string prefix, T value, Action&lt;string&gt; logWarning = null)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">XML-serialises <code>value</code> (using a cached <code>XmlSerializer</code>) into a Base64-encoded entry under <code>prefix</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryReadXml&lt;T&gt;(ThingSaveData saveData, string prefix, out T value, Action&lt;string&gt; logWarning = null)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Reads and XML-deserialises a Base64-encoded entry under <code>prefix</code>, returning <code>false</code> if missing or malformed.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="binary-io-helper">
+				<h2 id="binary-io-helper"><code>BinaryIoHelper</code></h2>
+				<p class="decl">public static class BinaryIoHelper &middot; Stationeers.ModKit &middot; src/Core/BinaryIoHelper.cs</p>
+				<div tabindex="0" role="region" aria-labelledby="binary-io-caption" class="table-wrapper">
+					<table>
+						<caption id="binary-io-caption">BinaryIoHelper public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>void WriteByteArray(RocketBinaryWriter writer, byte[] data)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Writes a length-prefixed byte array to <code>writer</code>, encoding <code>null</code> as length <code>0</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>byte[] ReadByteArray(RocketBinaryReader reader, int maxAllowed)</code></td>
+								<td data-label="Returns"><code>byte[]</code></td>
+								<td data-label="Behaviour">Reads a length-prefixed byte array, returning <code>Array.Empty&lt;byte&gt;()</code> if non-positive or exceeding <code>maxAllowed</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="formatting-helpers">
+				<h2 id="formatting-helpers"><code>UnitFormatting</code> &amp; <code>KeyLabelFormatter</code></h2>
+				<p class="decl">public static class UnitFormatting / KeyLabelFormatter &middot; Stationeers.ModKit &middot; src/Core/</p>
+				<div tabindex="0" role="region" aria-labelledby="formatting-caption" class="table-wrapper">
+					<table>
+						<caption id="formatting-caption">UnitFormatting and KeyLabelFormatter public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>string UnitFormatting.FormatPowerWatts(float watts)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Formats electrical power in <code>W</code>, <code>kW</code>, or <code>MW</code> with adaptive precision.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string UnitFormatting.FormatPressureKpa(double kPa)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Formats kilopascals with adaptive decimal precision.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string UnitFormatting.FormatCelsiusFromKelvin(double kelvin)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Converts Kelvin to Celsius with one decimal place, or <code>"-"</code> for vacuum/invalid readings.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string UnitFormatting.FormatDistanceMetres(float metres)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Formats distances in metres (<code>m</code>) or kilometres (<code>km</code>), or <code>"?"</code> for invalid values.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string UnitFormatting.FormatLogicValue(double value)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Formats an IC10 logic double cleanly, omitting trailing zeroes on whole numbers.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string KeyLabelFormatter.FormatKeyName(KeyCode key)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Formats a Unity <code>KeyCode</code> into a compact display label (normalising left/right Shift, Ctrl, and Alt).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</section>
 		</div>
 	</main>

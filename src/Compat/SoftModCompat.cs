@@ -8,27 +8,29 @@ using HarmonyLib;
 namespace Stationeers.ModKit;
 
 /// <summary>
-/// Tracks loaded <see cref="AppDomain"/> assembly counts so optional cross-mod reflection probes
-/// re-run if additional assemblies load later, rather than permanently caching a negative result.
+/// Tracks loaded <see cref="AppDomain"/> assemblies via <see cref="AppDomain.AssemblyLoad"/> so
+/// optional cross-mod reflection probes re-run if additional assemblies load later, without
+/// allocating an <see cref="Assembly"/> array on every check.
 /// </summary>
-public sealed class AssemblyProbe {
-	private int _probedAssemblyCount = -1;
+public sealed class AssemblyProbe : IDisposable {
+	private volatile bool _dirty = true;
+	private bool _subscribed;
 
 	/// <summary>
-	/// Returns <c>true</c> if the loaded assembly count has changed since the previous probe,
-	/// recording the current count before returning.
+	/// Returns <c>true</c> if the probe has not yet run or a new assembly has loaded since the
+	/// previous probe, clearing the dirty flag before returning.
 	/// </summary>
 	public bool ShouldProbe() {
-		int count = AppDomain.CurrentDomain.GetAssemblies().Length;
-		if (count == _probedAssemblyCount) {
+		EnsureSubscribed();
+		if (!_dirty) {
 			return false;
 		}
-		_probedAssemblyCount = count;
+		_dirty = false;
 		return true;
 	}
 
 	/// <summary>
-	/// Invokes <paramref name="probe"/> when the loaded assembly count has changed since the last probe.
+	/// Invokes <paramref name="probe"/> when the probe is dirty.
 	/// </summary>
 	public void ProbeIfNeeded(Action probe) {
 		if (probe != null && ShouldProbe()) {
@@ -37,10 +39,33 @@ public sealed class AssemblyProbe {
 	}
 
 	/// <summary>
-	/// Resets the recorded assembly count so the next call to <see cref="ShouldProbe"/> returns <c>true</c>.
+	/// Marks the probe dirty so the next call to <see cref="ShouldProbe"/> returns <c>true</c>.
 	/// </summary>
 	public void Reset() {
-		_probedAssemblyCount = -1;
+		_dirty = true;
+	}
+
+	/// <summary>
+	/// Unsubscribes from <see cref="AppDomain.AssemblyLoad"/> and resets dirty state.
+	/// </summary>
+	public void Dispose() {
+		if (_subscribed) {
+			AppDomain.CurrentDomain.AssemblyLoad -= OnAssemblyLoad;
+			_subscribed = false;
+		}
+		_dirty = true;
+	}
+
+	private void EnsureSubscribed() {
+		if (_subscribed) {
+			return;
+		}
+		AppDomain.CurrentDomain.AssemblyLoad += OnAssemblyLoad;
+		_subscribed = true;
+	}
+
+	private void OnAssemblyLoad(object sender, AssemblyLoadEventArgs args) {
+		_dirty = true;
 	}
 }
 

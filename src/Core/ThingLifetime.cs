@@ -4,6 +4,7 @@
 using System;
 using System.Globalization;
 using Assets.Scripts.Objects;
+using UnityEngine;
 
 namespace Stationeers.ModKit;
 
@@ -23,6 +24,43 @@ public static class ThingLifetime {
 	/// </summary>
 	public static bool IsAlive(this UnityEngine.Object obj) {
 		return obj != null;
+	}
+
+	/// <summary>
+	/// Returns <c>true</c> when a reflection-held reference is non-null, not a destroyed
+	/// <see cref="UnityEngine.Object"/>, and (if a <see cref="Thing"/>) not marked <c>BeingDestroyed</c>.
+	/// </summary>
+	public static bool IsAlive(object obj) {
+		if (obj == null) {
+			return false;
+		}
+		if (obj is Thing thing) {
+			return thing != null && !thing.BeingDestroyed;
+		}
+		if (obj is UnityEngine.Object unityObj) {
+			return unityObj != null;
+		}
+		return true;
+	}
+
+	/// <summary>
+	/// Returns <c>true</c> when <paramref name="thing"/> is alive, unoccluded, within <paramref name="maxDistance"/>
+	/// metres of <see cref="Camera.main"/>, and roughly in front of the camera.
+	/// </summary>
+	public static bool IsVisibleToCamera(this Thing thing, float maxDistance = 48f) {
+		if (!thing.IsAlive() || thing.IsOccluded) {
+			return false;
+		}
+		Camera cam = Camera.main;
+		if (cam == null) {
+			return false;
+		}
+		Vector3 delta = thing.transform.position - cam.transform.position;
+		float sqrDist = delta.sqrMagnitude;
+		if (sqrDist > maxDistance * maxDistance) {
+			return false;
+		}
+		return sqrDist <= 9f || Vector3.Dot(cam.transform.forward, delta) >= -0.1f;
 	}
 
 	/// <summary>

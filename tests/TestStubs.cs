@@ -24,6 +24,23 @@ namespace UnityEngine {
 
 		public override int GetHashCode() => RuntimeHelpers.GetHashCode(this);
 	}
+
+	public struct Vector3 {
+		public float x, y, z;
+		public float sqrMagnitude => x * x + y * y + z * z;
+		public static Vector3 operator -(Vector3 a, Vector3 b) => new() { x = a.x - b.x, y = a.y - b.y, z = a.z - b.z };
+		public static float Dot(Vector3 a, Vector3 b) => a.x * b.x + a.y * b.y + a.z * b.z;
+	}
+
+	public class Transform : Object {
+		public Vector3 position { get; set; }
+		public Vector3 forward { get; set; }
+	}
+
+	public class Camera : Object {
+		public static Camera main { get; set; }
+		public Transform transform { get; set; } = new();
+	}
 }
 
 namespace Assets.Scripts.Objects {
@@ -32,6 +49,8 @@ namespace Assets.Scripts.Objects {
 	/// </summary>
 	public class Thing : UnityEngine.Object {
 		public bool BeingDestroyed { get; set; }
+		public bool IsOccluded { get; set; }
+		public UnityEngine.Transform transform { get; set; } = new();
 	}
 }
 

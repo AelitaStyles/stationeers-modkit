@@ -4,8 +4,8 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="color-scheme" content="light dark">
-	<title>Compat &amp; Networking — Stationeers Mod Kit</title>
-	<meta name="description" content="API reference for AssemblyProbe, SoftModCompat, and MajorMinorVersionValidator in Stationeers Mod Kit.">
+	<title>Compat &amp; Networking | Stationeers Mod Kit</title>
+	<meta name="description" content="API reference for AssemblyProbe, SoftModCompat, and NetworkMessageExtensions in Stationeers Mod Kit.">
 	<link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -36,7 +36,7 @@
 					</ul>
 				</li>
 				<li>
-					<a href="#version-validator"><code>MajorMinorVersionValidator</code></a>
+					<a href="#network-message-extensions"><code>NetworkMessageExtensions</code></a>
 					<ul>
 						<li><a href="#networking-example">LaunchPadBooster setup</a></li>
 					</ul>
@@ -49,21 +49,21 @@
 				<h1>Compat &amp; Networking</h1>
 				<p class="lead">
 					Optional third-party mod integration helpers in <code>Stationeers.ModKit</code>
-					(<code>src/Compat/</code>) and <code>LaunchPadBooster</code> multiplayer version validation in
+					(<code>src/Compat/</code>) and <code>LaunchPadBooster</code> peer-dispatch helpers in
 					<code>Stationeers.ModKit.Networking</code> (<code>src/Networking/</code>).
 				</p>
 			</section>
 
 			<section aria-labelledby="assembly-probe">
 				<h2 id="assembly-probe"><code>AssemblyProbe</code></h2>
-				<p class="decl">public sealed class AssemblyProbe &middot; Stationeers.ModKit &middot; src/Compat/SoftModCompat.cs</p>
+				<p class="decl">public sealed class AssemblyProbe : IDisposable &middot; Stationeers.ModKit &middot; src/Compat/SoftModCompat.cs</p>
 				<p>
 					Without a compile-time reference or <code>[BepInDependency]</code> attribute, BepInEx may load an
 					optional third-party mod <em>after</em> your plugin's <code>Awake()</code> runs. A plain
 					<code>_probed</code> boolean permanently caches a miss if the first check runs too early.
-					<code>AssemblyProbe</code> records <code>AppDomain.CurrentDomain.GetAssemblies().Length</code>
-					(initialised to <code>-1</code>), skipping work when the count is unchanged and re-running the
-					probe if another assembly loads later.
+					<code>AssemblyProbe</code> subscribes to <code>AppDomain.CurrentDomain.AssemblyLoad</code> and sets
+					a <code>volatile bool</code> dirty flag whenever a new assembly loads, avoiding per-frame
+					<code>GetAssemblies()</code> array allocations while guaranteeing late-loaded mods are still detected.
 				</p>
 
 				<div tabindex="0" role="region" aria-labelledby="assembly-probe-api-caption" class="table-wrapper">
@@ -80,7 +80,7 @@
 							<tr>
 								<td data-label="Method"><code>bool ShouldProbe()</code></td>
 								<td data-label="Returns"><code>bool</code></td>
-								<td data-label="Behaviour">Compares <code>AppDomain.CurrentDomain.GetAssemblies().Length</code> against the last recorded count. Returns <code>false</code> if unchanged; otherwise updates the count and returns <code>true</code>.</td>
+								<td data-label="Behaviour">Lazily subscribes to <code>AppDomain.AssemblyLoad</code> and returns <code>true</code> on first call or whenever a new assembly has loaded since the previous probe, clearing the dirty flag.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>void ProbeIfNeeded(Action probe)</code></td>
@@ -90,7 +90,12 @@
 							<tr>
 								<td data-label="Method"><code>void Reset()</code></td>
 								<td data-label="Returns"><code>void</code></td>
-								<td data-label="Behaviour">Resets the recorded assembly count to <code>-1</code> so the next call to <code>ShouldProbe()</code> returns <code>true</code>.</td>
+								<td data-label="Behaviour">Marks the probe dirty so the next call to <code>ShouldProbe()</code> returns <code>true</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>void Dispose()</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Unsubscribes from <code>AppDomain.AssemblyLoad</code> and resets the dirty flag (call on plugin shutdown).</td>
 							</tr>
 						</tbody>
 					</table>
@@ -195,9 +200,9 @@ internal static class OptionalConsoleCompat {
 }</code></pre>
 			</section>
 
-			<section aria-labelledby="version-validator">
-				<h2 id="version-validator"><code>MajorMinorVersionValidator</code></h2>
-				<p class="decl">public sealed class MajorMinorVersionValidator : IVersionValidator &middot; Stationeers.ModKit.Networking &middot; src/Networking/MajorMinorVersionValidator.cs</p>
+			<section aria-labelledby="network-message-extensions">
+				<h2 id="network-message-extensions"><code>NetworkMessageExtensions</code></h2>
+				<p class="decl">public static class NetworkMessageExtensions &middot; Stationeers.ModKit.Networking &middot; src/Networking/NetworkMessageExtensions.cs</p>
 
 				<div class="callout callout-info">
 					<span class="callout-title">Optional networking module</span>
@@ -209,84 +214,31 @@ internal static class OptionalConsoleCompat {
 					</p>
 				</div>
 
-				<p>
-					Accepts multiplayer peers whose <code>Major.Minor</code> components match, so patch releases
-					(e.g. <code>1.2.1</code> connecting to a <code>1.2.0</code> server) remain compatible while
-					Minor or Major protocol bumps are rejected.
-				</p>
+				<div class="callout callout-tip">
+					<span class="callout-title">Major.Minor version validation</span>
+					<p>
+						<code>LaunchPadBooster</code> provides built-in Major.Minor version validation via
+						<code>LaunchPadBooster.Networking.VersionValidators.SameMinor(mod)</code> (alongside
+						<code>Exact(mod)</code> and <code>SameMajor(mod)</code>). Use it directly rather than a custom
+						<code>IVersionValidator</code>.
+					</p>
+				</div>
 
-				<div tabindex="0" role="region" aria-labelledby="version-validator-api-caption" class="table-wrapper">
+				<div tabindex="0" role="region" aria-labelledby="network-message-extensions-api-caption" class="table-wrapper">
 					<table>
-						<caption id="version-validator-api-caption">MajorMinorVersionValidator constructor and methods</caption>
+						<caption id="network-message-extensions-api-caption">NetworkMessageExtensions public methods</caption>
 						<thead>
 							<tr>
-								<th scope="col">Member</th>
+								<th scope="col">Method</th>
 								<th scope="col">Returns</th>
 								<th scope="col">Behaviour</th>
 							</tr>
 						</thead>
 						<tbody>
 							<tr>
-								<td data-label="Member"><code>MajorMinorVersionValidator(string localVersion)</code></td>
-								<td data-label="Returns">Constructor</td>
-								<td data-label="Behaviour">Initialises the validator for <code>localVersion</code> (treating <code>null</code> as <code>string.Empty</code>) and pre-parses its Major and Minor components via <code>TryParseMajorMinor</code>.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>bool ValidateVersion(string remoteVersion)</code></td>
-								<td data-label="Returns"><code>bool</code></td>
-								<td data-label="Behaviour">Returns <code>true</code> if both local and remote versions parse and share the same <code>Major</code> and <code>Minor</code> values. Falls back to exact <code>StringComparison.Ordinal</code> equality if either string cannot be parsed.</td>
-							</tr>
-							<tr>
-								<td data-label="Member"><code>static bool TryParseMajorMinor(string versionString, out int major, out int minor)</code></td>
-								<td data-label="Returns"><code>bool</code></td>
-								<td data-label="Behaviour">Sets <code>major = 0</code> and <code>minor = 0</code>, returning <code>false</code> for null/whitespace or unparseable strings. Strips any pre-release (<code>-</code>) or build metadata (<code>+</code>) suffix before calling <code>System.Version.TryParse</code>.</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-
-				<h3>Version matching outcomes</h3>
-				<div tabindex="0" role="region" aria-labelledby="version-examples-caption" class="table-wrapper">
-					<table>
-						<caption id="version-examples-caption">MajorMinorVersionValidator comparison outcomes</caption>
-						<thead>
-							<tr>
-								<th scope="col">Local version</th>
-								<th scope="col">Remote version</th>
-								<th scope="col">Accepted</th>
-								<th scope="col">Reason</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td data-label="Local version"><code>1.2.0</code></td>
-								<td data-label="Remote version"><code>1.2.4</code></td>
-								<td data-label="Accepted">Yes</td>
-								<td data-label="Reason">Both parse to Major <code>1</code>, Minor <code>2</code>; patch differences are allowed.</td>
-							</tr>
-							<tr>
-								<td data-label="Local version"><code>1.2.0-beta.1+g9a1b2c</code></td>
-								<td data-label="Remote version"><code>1.2.3</code></td>
-								<td data-label="Accepted">Yes</td>
-								<td data-label="Reason"><code>-</code> pre-release and <code>+</code> metadata suffixes are stripped before parsing Major.Minor.</td>
-							</tr>
-							<tr>
-								<td data-label="Local version"><code>1.2.0</code></td>
-								<td data-label="Remote version"><code>1.3.0</code></td>
-								<td data-label="Accepted">No</td>
-								<td data-label="Reason">Minor versions differ (<code>2</code> vs <code>3</code>).</td>
-							</tr>
-							<tr>
-								<td data-label="Local version"><code>dev-local</code></td>
-								<td data-label="Remote version"><code>dev-local</code></td>
-								<td data-label="Accepted">Yes</td>
-								<td data-label="Reason">Unparseable strings fall back to exact ordinal comparison.</td>
-							</tr>
-							<tr>
-								<td data-label="Local version"><code>dev-local</code></td>
-								<td data-label="Remote version"><code>1.2.0</code></td>
-								<td data-label="Accepted">No</td>
-								<td data-label="Reason">Local version is unparseable; ordinal comparison returns <code>false</code>.</td>
+								<td data-label="Method"><code>void SendToPeers(this INetworkMessage message)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Sends <code>message</code> via <code>SendAll(-1)</code> when running on the server, or via <code>SendToHost()</code> when running as a client. Safe no-op in singleplayer or when <code>message == null</code>.</td>
 							</tr>
 						</tbody>
 					</table>
@@ -295,6 +247,7 @@ internal static class OptionalConsoleCompat {
 				<h3 id="networking-example">LaunchPadBooster setup</h3>
 				<pre><code class="language-csharp">using BepInEx;
 using LaunchPadBooster;
+using LaunchPadBooster.Networking;
 using Stationeers.ModKit.Networking;
 
 namespace MyMultiplayerMod;
@@ -306,9 +259,14 @@ public sealed class MyMultiplayerPlugin : BaseUnityPlugin {
 	public const string PluginVersion = "2.1.0";
 
 	private void Awake() {
-		var mod = new Mod(PluginName, PluginVersion);
+		var mod = new Mod(PluginGuid, PluginVersion);
 		mod.Networking.Required = true;
-		mod.Networking.VersionValidator = new MajorMinorVersionValidator(PluginVersion);
+		mod.Networking.VersionValidator = VersionValidators.SameMinor(mod);
+		mod.Networking.RegisterMessage&lt;MyStateMessage&gt;();
+	}
+
+	internal static void BroadcastState(int value) {
+		new MyStateMessage { Value = value }.SendToPeers();
 	}
 }</code></pre>
 			</section>

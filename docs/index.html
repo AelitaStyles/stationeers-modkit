@@ -4,8 +4,8 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="color-scheme" content="light dark">
-	<title>Overview — Stationeers Mod Kit</title>
-	<meta name="description" content="Source-only MSBuild package for Stationeers BepInEx and StationeersLaunchPad mods: lifecycle registries, Thing lifetime guards, soft cross-mod compatibility, and LaunchPadBooster version validation.">
+	<title>Overview | Stationeers Mod Kit</title>
+	<meta name="description" content="Source-only MSBuild package for Stationeers BepInEx and StationeersLaunchPad mods: lifecycle registries, Thing lifetime guards, persistence/encoding/formatting utilities, soft cross-mod compatibility, and LaunchPadBooster peer-dispatch helpers.">
 	<link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -39,10 +39,11 @@
 				<h1>Stationeers Mod Kit</h1>
 				<p class="lead">
 					MSBuild source package (<code>net48</code>, <code>LangVersion latest</code>) providing per-mod
-					lifecycle teardown registries, <code>Thing</code> and Unity lifetime guards, soft cross-mod
-					reflection/patching helpers, and Major.Minor multiplayer version validation. Imported as a
-					<code>.props</code> file so the C# sources compile straight into your mod DLL—no extra Workshop
-					dependency and no BepInEx assembly version clashes.
+					lifecycle teardown registries, <code>Thing</code> and Unity lifetime guards, persistence,
+					encoding, binary I/O, and unit-formatting helpers, soft cross-mod reflection/patching helpers,
+					and optional <code>LaunchPadBooster</code> peer-dispatch helpers. Imported as a
+					<code>.props</code> file so the C# sources compile straight into your mod DLL with no extra
+					Workshop dependency and no BepInEx assembly version clashes.
 				</p>
 			</section>
 
@@ -64,19 +65,49 @@
 								<td data-label="Type"><code><a href="./lifecycle.html#mod-lifecycle">ModLifecycle</a></code></td>
 								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
 								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose">Per-mod callback registry for <code>WorldManager.ClearWorld</code>, <code>Prefab.Clear</code>, and plugin shutdown with exception isolation.</td>
+								<td data-label="Purpose">Per-mod callback registry for <code>WorldManager.ClearWorld</code>, <code>Prefab.Clear</code>, <code>Prefab.OnPrefabsLoaded</code>, and plugin shutdown with exception isolation and automatic Harmony wiring.</td>
 							</tr>
 							<tr>
 								<td data-label="Type"><code><a href="./lifecycle.html#thing-lifetime">ThingLifetime</a></code></td>
 								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
 								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose"><code>IsAlive</code> extension guards for <code>Thing</code> and <code>UnityEngine.Object</code>, <code>SanitizeFloat</code>, and ISO-8601 <code>ParseBuildTime</code>.</td>
+								<td data-label="Purpose"><code>IsAlive</code> guards for <code>Thing</code>, <code>UnityEngine.Object</code>, and reflection-held objects; <code>IsVisibleToCamera</code>; <code>SanitizeFloat</code>; and ISO-8601 <code>ParseBuildTime</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./lifecycle.html#core-utilities">LogicValueHelper</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Core/</code>)</td>
+								<td data-label="Purpose">Safe IC10 double-to-int rounding and clamping (<code>ClampToInt</code>, including ranged overloads with <code>NaN</code> guards).</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./lifecycle.html#core-utilities">PayloadEncoding</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Core/</code>)</td>
+								<td data-label="Purpose">Compact UTF-8 Base64 <code>Encode</code>, <code>Decode</code>, and <code>TryDecode</code> helpers for delimiter-separated save and network payloads.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./lifecycle.html#thing-state-persistence">ThingStatePersistence</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Core/</code>)</td>
+								<td data-label="Purpose">Persists prefixed metadata and XML-serialised state (<code>WriteXml&lt;T&gt;</code> / <code>TryReadXml&lt;T&gt;</code>) inside vanilla or third-party <code>ThingSaveData.States</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./lifecycle.html#binary-io-helper">BinaryIoHelper</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Core/</code>)</td>
+								<td data-label="Purpose">Length-prefixed, max-bounded <code>WriteByteArray</code> and <code>ReadByteArray</code> helpers for <code>RocketBinaryWriter</code> and <code>RocketBinaryReader</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./lifecycle.html#formatting-helpers">UnitFormatting</a></code> &amp; <code><a href="./lifecycle.html#formatting-helpers">KeyLabelFormatter</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Core/</code>)</td>
+								<td data-label="Purpose">Pure metric power, pressure, temperature, distance, and IC10 logic value formatters plus compact <code>KeyCode</code> display labels.</td>
 							</tr>
 							<tr>
 								<td data-label="Type"><code><a href="./compat-networking.html#assembly-probe">AssemblyProbe</a></code></td>
 								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
 								<td data-label="Included">Always (<code>src/Compat/</code>)</td>
-								<td data-label="Purpose">Tracks loaded <code>AppDomain</code> assembly counts so optional cross-mod probes re-run if assemblies load later.</td>
+								<td data-label="Purpose">Subscribes to <code>AppDomain.AssemblyLoad</code> with a volatile dirty flag so optional cross-mod probes re-run if assemblies load later with zero per-frame allocations.</td>
 							</tr>
 							<tr>
 								<td data-label="Type"><code><a href="./compat-networking.html#soft-mod-compat">SoftModCompat</a></code></td>
@@ -85,10 +116,10 @@
 								<td data-label="Purpose">Exception-safe <code>AccessTools.TypeByName</code> lookup and runtime Harmony patching for optional third-party mod integrations.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./compat-networking.html#version-validator">MajorMinorVersionValidator</a></code></td>
+								<td data-label="Type"><code><a href="./compat-networking.html#network-message-extensions">NetworkMessageExtensions</a></code></td>
 								<td data-label="Namespace"><code>Stationeers.ModKit.Networking</code></td>
 								<td data-label="Included">Unless <code>StationeersModKitNetworking=false</code></td>
-								<td data-label="Purpose"><code>LaunchPadBooster.Networking.IVersionValidator</code> accepting peers whose Major.Minor versions match.</td>
+								<td data-label="Purpose"><code>SendToPeers</code> extension for <code>LaunchPadBooster.Networking.INetworkMessage</code> dispatching via <code>SendAll(-1)</code> on server or <code>SendToHost()</code> on client.</td>
 							</tr>
 						</tbody>
 					</table>
@@ -130,7 +161,7 @@
 
 				<h3>Opting out of networking helpers</h3>
 				<p>
-					<code>MajorMinorVersionValidator</code> references <code>LaunchPadBooster.Networking</code>.
+					<code>NetworkMessageExtensions</code> references <code>LaunchPadBooster.Networking</code>.
 					Client-only mods that do not reference <code>LaunchPadBooster</code> should set
 					<code>StationeersModKitNetworking</code> to <code>false</code> <em>above</em> the
 					<code>&lt;Import&gt;</code> line (MSBuild evaluates the condition at import time):
@@ -146,11 +177,10 @@
 
 			<section aria-labelledby="quick-start">
 				<h2 id="quick-start">Quick start</h2>
-				<pre><code class="language-csharp">using Assets.Scripts;
-using Assets.Scripts.Objects;
-using BepInEx;
+				<pre><code class="language-csharp">using BepInEx;
 using HarmonyLib;
 using LaunchPadBooster;
+using LaunchPadBooster.Networking;
 using Stationeers.ModKit;
 using Stationeers.ModKit.Networking;
 
@@ -166,35 +196,23 @@ public sealed class ExamplePlugin : BaseUnityPlugin {
 	private Harmony _harmony;
 
 	private void Awake() {
-		var boosterMod = new Mod(PluginName, PluginVersion);
+		var boosterMod = new Mod(PluginGuid, PluginVersion);
 		boosterMod.Networking.Required = true;
-		boosterMod.Networking.VersionValidator = new MajorMinorVersionValidator(PluginVersion);
+		boosterMod.Networking.VersionValidator = VersionValidators.SameMinor(boosterMod);
 
+		Lifecycle.OnPrefabsLoaded(MyPrefabs.Register);
 		Lifecycle.OnClearWorld(MyCache.ClearSession);
 		Lifecycle.OnClearPrefabs(MyPrefabs.Reset);
 		Lifecycle.OnShutdown(() =&gt; _harmony?.UnpatchSelf());
 
 		_harmony = new Harmony(PluginGuid);
 		_harmony.PatchAll();
+		Lifecycle.Patch(_harmony, ex =&gt; Logger.LogError($"Lifecycle callback failed: {ex}"));
 	}
 
 	private void OnDestroy() {
 		Lifecycle.RunShutdown(ex =&gt; Logger.LogError($"Shutdown callback failed: {ex}"));
-	}
-}
-
-[HarmonyPatch]
-internal static class LifecycleHooks {
-	[HarmonyPostfix]
-	[HarmonyPatch(typeof(WorldManager), nameof(WorldManager.ClearWorld))]
-	private static void OnClearWorldPostfix() {
-		ExamplePlugin.Lifecycle.RunClearWorld();
-	}
-
-	[HarmonyPostfix]
-	[HarmonyPatch(typeof(Prefab), nameof(Prefab.Clear))]
-	private static void OnClearPrefabsPostfix() {
-		ExamplePlugin.Lifecycle.RunClearPrefabs();
+		Lifecycle.Clear();
 	}
 }</code></pre>
 			</section>

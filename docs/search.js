@@ -1,4 +1,4 @@
-/* Stationeers Kits — Local static documentation search (no external dependencies, file:// safe). */
+/* Stationeers Kits: local static documentation search (no external dependencies, file:// safe). */
 (function () {
 	"use strict";
 

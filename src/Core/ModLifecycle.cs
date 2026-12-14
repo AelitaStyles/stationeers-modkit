@@ -10,9 +10,10 @@ namespace Stationeers.ModKit;
 /// Per-mod lifecycle registry coordinating world unload, prefab cache reset, and plugin shutdown callbacks.
 /// Instantiate one per mod so independent mods never collide.
 /// </summary>
-public sealed class ModLifecycle {
+public sealed partial class ModLifecycle {
 	private readonly List<Action> _clearWorldCallbacks = new();
 	private readonly List<Action> _clearPrefabsCallbacks = new();
+	private readonly List<Action> _prefabsLoadedCallbacks = new();
 	private readonly List<Action> _shutdownCallbacks = new();
 
 	/// <summary>
@@ -27,6 +28,13 @@ public sealed class ModLifecycle {
 	/// </summary>
 	public void OnClearPrefabs(Action callback) {
 		Register(_clearPrefabsCallbacks, callback);
+	}
+
+	/// <summary>
+	/// Registers a callback invoked during <see cref="RunPrefabsLoaded"/> (when <c>Prefab.OnPrefabsLoaded</c> fires).
+	/// </summary>
+	public void OnPrefabsLoaded(Action callback) {
+		Register(_prefabsLoadedCallbacks, callback);
 	}
 
 	/// <summary>
@@ -53,6 +61,13 @@ public sealed class ModLifecycle {
 	}
 
 	/// <summary>
+	/// Invokes all prefabs-loaded callbacks in registration order, forwarding any exceptions to <paramref name="onError"/>.
+	/// </summary>
+	public void RunPrefabsLoaded(Action<Exception> onError = null) {
+		InvokeForward(_prefabsLoadedCallbacks, onError);
+	}
+
+	/// <summary>
 	/// Invokes all shutdown callbacks in reverse registration order, forwarding any exceptions to <paramref name="onError"/>
 	/// so one failing teardown never blocks subsequent callbacks.
 	/// </summary>
@@ -61,13 +76,17 @@ public sealed class ModLifecycle {
 	}
 
 	/// <summary>
-	/// Removes all registered lifecycle callbacks from this instance.
+	/// Removes all registered lifecycle callbacks from this instance and detaches it from Harmony dispatch.
 	/// </summary>
 	public void Clear() {
 		_clearWorldCallbacks.Clear();
 		_clearPrefabsCallbacks.Clear();
+		_prefabsLoadedCallbacks.Clear();
 		_shutdownCallbacks.Clear();
+		DetachHarmony();
 	}
+
+	partial void DetachHarmony();
 
 	private static void Register(List<Action> list, Action callback) {
 		if (callback == null || list.Contains(callback)) return;
