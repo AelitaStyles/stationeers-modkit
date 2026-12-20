@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
+		<RollForward>Major</RollForward>
 		<IsPackable>false</IsPackable>
 		<LangVersion>latest</LangVersion>
 		<Nullable>disable</Nullable>
@@ -18,9 +19,16 @@
 
 	<ItemGroup>
 		<Compile Include="..\src\Core\ModLifecycle.cs" Link="Production\ModLifecycle.cs" />
+		<Compile Include="..\src\Core\ModLifecycle.Harmony.cs" Link="Production\ModLifecycle.Harmony.cs" />
+		<Compile Include="..\src\Core\MainThreadFlushQueue.cs" Link="Production\MainThreadFlushQueue.cs" />
 		<Compile Include="..\src\Core\ThingLifetime.cs" Link="Production\ThingLifetime.cs" />
+		<Compile Include="..\src\Core\ThingLifetime.Pure.cs" Link="Production\ThingLifetime.Pure.cs" />
+		<Compile Include="..\src\Core\ThingStatePersistence.cs" Link="Production\ThingStatePersistence.cs" />
+		<Compile Include="..\src\Core\BinaryIoHelper.cs" Link="Production\BinaryIoHelper.cs" />
+		<Compile Include="..\src\Core\InteractionHelper.cs" Link="Production\InteractionHelper.cs" />
 		<Compile Include="..\src\Core\LogicValueHelper.cs" Link="Production\LogicValueHelper.cs" />
 		<Compile Include="..\src\Core\PayloadEncoding.cs" Link="Production\PayloadEncoding.cs" />
 		<Compile Include="..\src\Core\UnitFormatting.cs" Link="Production\UnitFormatting.cs" />
+		<Compile Include="..\src\Compat\SoftModCompat.cs" Link="Production\SoftModCompat.cs" />
 	</ItemGroup>
 </Project>

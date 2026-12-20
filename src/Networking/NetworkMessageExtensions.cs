@@ -16,11 +16,19 @@ public static class NetworkMessageExtensions {
 	/// host when running as a client. Does nothing in singleplayer.
 	/// </summary>
 	public static void SendToPeers(this INetworkMessage message) {
+		message.SendToPeersExcept(-1);
+	}
+
+	/// <summary>
+	/// Sends <paramref name="message"/> to all clients except <paramref name="exceptClientId"/>
+	/// when running on the server, or to the host when running as a client. Does nothing in singleplayer.
+	/// </summary>
+	public static void SendToPeersExcept(this INetworkMessage message, long exceptClientId) {
 		if (message == null || (!NetworkManager.IsClient && !NetworkManager.IsServer)) {
 			return;
 		}
 		if (NetworkManager.IsServer) {
-			message.SendAll(-1);
+			message.SendAll(exceptClientId);
 		} else {
 			message.SendToHost();
 		}

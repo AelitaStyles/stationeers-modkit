@@ -5,7 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="color-scheme" content="light dark">
 	<title>Compat &amp; Networking | Stationeers Mod Kit</title>
-	<meta name="description" content="API reference for AssemblyProbe, SoftModCompat, and NetworkMessageExtensions in Stationeers Mod Kit.">
+	<meta name="description" content="API reference for AssemblyProbe, SoftTypeProbe, SoftModCompat, and NetworkMessageExtensions in Stationeers Mod Kit.">
 	<link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -18,6 +18,7 @@
 				<ul>
 					<li><a href="./index.html">Overview</a></li>
 					<li><a href="./lifecycle.html">Lifecycle &amp; Lifetime</a></li>
+					<li><a href="./utilities.html">Core Utilities</a></li>
 					<li><a href="./compat-networking.html" aria-current="page">Compat &amp; Networking</a></li>
 				</ul>
 			</nav>
@@ -29,6 +30,7 @@
 			<p class="page-toc-title">On this page</p>
 			<ul>
 				<li><a href="#assembly-probe"><code>AssemblyProbe</code></a></li>
+				<li><a href="#soft-type-probe"><code>SoftTypeProbe</code></a></li>
 				<li>
 					<a href="#soft-mod-compat"><code>SoftModCompat</code></a>
 					<ul>
@@ -48,9 +50,9 @@
 			<section class="page-intro">
 				<h1>Compat &amp; Networking</h1>
 				<p class="lead">
-					Optional third-party mod integration helpers in <code>Stationeers.ModKit</code>
-					(<code>src/Compat/</code>) and <code>LaunchPadBooster</code> peer-dispatch helpers in
-					<code>Stationeers.ModKit.Networking</code> (<code>src/Networking/</code>).
+					Optional mod-compat helpers in <code>Stationeers.ModKit</code> (<code>src/Compat/</code>) and
+					<code>LaunchPadBooster</code> peer dispatch in <code>Stationeers.ModKit.Networking</code>
+					(<code>src/Networking/</code>).
 				</p>
 			</section>
 
@@ -58,12 +60,11 @@
 				<h2 id="assembly-probe"><code>AssemblyProbe</code></h2>
 				<p class="decl">public sealed class AssemblyProbe : IDisposable &middot; Stationeers.ModKit &middot; src/Compat/SoftModCompat.cs</p>
 				<p>
-					Without a compile-time reference or <code>[BepInDependency]</code> attribute, BepInEx may load an
-					optional third-party mod <em>after</em> your plugin's <code>Awake()</code> runs. A plain
-					<code>_probed</code> boolean permanently caches a miss if the first check runs too early.
-					<code>AssemblyProbe</code> subscribes to <code>AppDomain.CurrentDomain.AssemblyLoad</code> and sets
-					a <code>volatile bool</code> dirty flag whenever a new assembly loads, avoiding per-frame
-					<code>GetAssemblies()</code> array allocations while guaranteeing late-loaded mods are still detected.
+					Without a compile-time reference or <code>[BepInDependency]</code>, BepInEx can load an optional
+					mod <em>after</em> your plugin's <code>Awake()</code>. A plain <code>_probed</code> flag
+					permanently caches an early miss. <code>AssemblyProbe</code> hooks
+					<code>AppDomain.CurrentDomain.AssemblyLoad</code> with a thread-safe dirty flag for non-dynamic
+					assemblies, avoiding per-frame <code>GetAssemblies()</code> allocations while catching late loads.
 				</p>
 
 				<div tabindex="0" role="region" aria-labelledby="assembly-probe-api-caption" class="table-wrapper">
@@ -80,22 +81,77 @@
 							<tr>
 								<td data-label="Method"><code>bool ShouldProbe()</code></td>
 								<td data-label="Returns"><code>bool</code></td>
-								<td data-label="Behaviour">Lazily subscribes to <code>AppDomain.AssemblyLoad</code> and returns <code>true</code> on first call or whenever a new assembly has loaded since the previous probe, clearing the dirty flag.</td>
+								<td data-label="Behaviour">Lazily hooks <code>AppDomain.AssemblyLoad</code>. Returns <code>true</code> on first call or after a non-dynamic assembly loads, atomically clearing the dirty flag.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>void ProbeIfNeeded(Action probe)</code></td>
 								<td data-label="Returns"><code>void</code></td>
-								<td data-label="Behaviour">Invokes <code>probe()</code> when <code>probe != null &amp;&amp; ShouldProbe()</code>.</td>
+								<td data-label="Behaviour">Calls <code>probe()</code> if <code>probe != null &amp;&amp; ShouldProbe()</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>void Reset()</code></td>
 								<td data-label="Returns"><code>void</code></td>
-								<td data-label="Behaviour">Marks the probe dirty so the next call to <code>ShouldProbe()</code> returns <code>true</code>.</td>
+								<td data-label="Behaviour">Marks dirty; next <code>ShouldProbe()</code> returns <code>true</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>void Dispose()</code></td>
 								<td data-label="Returns"><code>void</code></td>
-								<td data-label="Behaviour">Unsubscribes from <code>AppDomain.AssemblyLoad</code> and resets the dirty flag (call on plugin shutdown).</td>
+								<td data-label="Behaviour">Unhooks <code>AppDomain.AssemblyLoad</code> and resets dirty flag (call on plugin shutdown).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="soft-type-probe">
+				<h2 id="soft-type-probe"><code>SoftTypeProbe</code></h2>
+				<p class="decl">public sealed class SoftTypeProbe : IDisposable &middot; Stationeers.ModKit &middot; src/Compat/SoftModCompat.cs</p>
+				<p>
+					Cached presence check and <code>Type</code> resolver for one optional external type. Wraps
+					<code>AssemblyProbe</code> and <code>SoftModCompat.TryFindType</code>, re-probing only when
+					non-dynamic assemblies load.
+				</p>
+
+				<div tabindex="0" role="region" aria-labelledby="soft-type-probe-api-caption" class="table-wrapper">
+					<table>
+						<caption id="soft-type-probe-api-caption">SoftTypeProbe public members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>SoftTypeProbe(string fullTypeName)</code></td>
+								<td data-label="Returns">constructor</td>
+								<td data-label="Behaviour">Targets <code>fullTypeName</code> across loaded non-dynamic assemblies.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>Type ResolvedType { get; }</code></td>
+								<td data-label="Returns"><code>Type</code></td>
+								<td data-label="Behaviour">Resolved <code>Type</code>, or <code>null</code> if absent. Cached once found.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsPresent { get; }</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> if the target type is loaded.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryGetType(out Type type)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Resolves without throwing; sets <code>type</code> to <code>ResolvedType</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Reset()</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Clears cached type and marks the underlying <code>AssemblyProbe</code> dirty.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Dispose()</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Unhooks <code>AppDomain.AssemblyLoad</code> and clears cached state (call on plugin shutdown).</td>
 							</tr>
 						</tbody>
 					</table>
@@ -106,9 +162,7 @@
 				<h2 id="soft-mod-compat"><code>SoftModCompat</code></h2>
 				<p class="decl">public static class SoftModCompat &middot; Stationeers.ModKit &middot; src/Compat/SoftModCompat.cs</p>
 				<p>
-					Wraps <code>HarmonyLib.AccessTools</code> type lookup and runtime Harmony patching so optional
-					third-party integrations fail softly when another mod is absent, updated, or throws reflection
-					errors.
+					Reflection type lookup and guarded runtime Harmony patching for optional third-party integrations.
 				</p>
 
 				<div tabindex="0" role="region" aria-labelledby="soft-mod-compat-api-caption" class="table-wrapper">
@@ -125,29 +179,27 @@
 							<tr>
 								<td data-label="Signature"><code>bool TryFindType(string fullTypeName, out Type type)</code></td>
 								<td data-label="Returns"><code>bool</code></td>
-								<td data-label="Behaviour">Returns <code>false</code> (with <code>type = null</code>) if <code>fullTypeName</code> is null/whitespace. Otherwise resolves via <code>AccessTools.TypeByName(fullTypeName)</code> inside a <code>try</code>/<code>catch</code>, swallowing reflection errors from unrelated assemblies.</td>
+								<td data-label="Behaviour"><code>false</code> (<code>type = null</code>) if null/whitespace. Resolves via <code>Type.GetType</code> and loaded non-dynamic assemblies inside <code>try</code>/<code>catch</code>, avoiding HarmonyX missing-type warnings and unfinished dynamic <code>AssemblyBuilder</code>s.</td>
 							</tr>
 							<tr>
 								<td data-label="Signature"><code>bool TryPatch(Harmony harmony, MethodBase target, MethodInfo prefix = null, MethodInfo postfix = null, MethodInfo transpiler = null, MethodInfo finalizer = null, Action&lt;string&gt; logWarning = null)</code></td>
 								<td data-label="Returns"><code>bool</code></td>
-								<td data-label="Behaviour">Returns <code>false</code> if <code>harmony</code> or <code>target</code> is <code>null</code>, or if all four patch handles are <code>null</code>. Applies <code>harmony.Patch(...)</code> inside a <code>try</code>/<code>catch</code>; on failure invokes <code>logWarning</code> with <code>"Failed to patch {owner}.{target.Name}: {ex.Message}"</code> (using <code>"&lt;global&gt;"</code> if <code>DeclaringType</code> is null) and returns <code>false</code>.</td>
+								<td data-label="Behaviour"><code>false</code> if <code>harmony</code> or <code>target</code> is <code>null</code>, or all four patch handles are <code>null</code>. Calls <code>harmony.Patch(...)</code> in <code>try</code>/<code>catch</code>; on failure logs <code>"Failed to patch {owner}.{target.Name}: {ex.Message}"</code> (<code>"&lt;global&gt;"</code> if <code>DeclaringType</code> is null) to <code>logWarning</code> and returns <code>false</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Signature"><code>bool TryPatch(Harmony harmony, Type patchHolder, MethodBase target, string prefix = null, string postfix = null, string transpiler = null, string finalizer = null, Action&lt;string&gt; logWarning = null)</code></td>
 								<td data-label="Returns"><code>bool</code></td>
-								<td data-label="Behaviour">Resolves each non-null method name on <code>patchHolder</code> via <code>AccessTools.Method(patchHolder, name)</code> and delegates to the <code>MethodInfo</code> overload. Returns <code>false</code> if <code>patchHolder == null</code>.</td>
+								<td data-label="Behaviour">Resolves non-empty method names on <code>patchHolder</code> via <code>AccessTools.Method(patchHolder, name)</code> and delegates to the <code>MethodInfo</code> overload. Logs missing methods to <code>logWarning</code> and returns <code>false</code> if <code>patchHolder</code> is <code>null</code> or any method is missing.</td>
 							</tr>
 						</tbody>
 					</table>
 				</div>
 
 				<div class="callout callout-tip">
-					<span class="callout-title">Prefer <code>AccessTools.DeclaredMethod</code> for mod-specific methods</span>
+					<span class="callout-title">Use <code>AccessTools.DeclaredMethod</code> for mod-specific methods</span>
 					<p>
-						When looking up a method on a third-party type returned by <code>TryFindType</code>, use
-						<code>AccessTools.DeclaredMethod(targetType, "MethodName")</code> so you patch only a method
-						declared directly on that class rather than an inherited vanilla <code>Thing</code> or
-						<code>Structure</code> method.
+						Use <code>AccessTools.DeclaredMethod(targetType, "MethodName")</code> to patch the third-party
+						class directly rather than an inherited vanilla <code>Thing</code> or <code>Structure</code> method.
 					</p>
 				</div>
 
@@ -207,19 +259,16 @@ internal static class OptionalConsoleCompat {
 				<div class="callout callout-info">
 					<span class="callout-title">Optional networking module</span>
 					<p>
-						Compiled only when <code>StationeersModKitNetworking</code> is not <code>false</code>.
-						Client-only mods without a <code>LaunchPadBooster</code> reference should set
-						<code>&lt;StationeersModKitNetworking&gt;false&lt;/StationeersModKitNetworking&gt;</code>
-						above the <code>&lt;Import&gt;</code> in their <code>.csproj</code>.
+						Omitted when <code>&lt;StationeersModKitNetworking&gt;false&lt;/StationeersModKitNetworking&gt;</code>
+						is set above the <code>&lt;Import&gt;</code> in your <code>.csproj</code>.
 					</p>
 				</div>
 
 				<div class="callout callout-tip">
 					<span class="callout-title">Major.Minor version validation</span>
 					<p>
-						<code>LaunchPadBooster</code> provides built-in Major.Minor version validation via
-						<code>LaunchPadBooster.Networking.VersionValidators.SameMinor(mod)</code> (alongside
-						<code>Exact(mod)</code> and <code>SameMajor(mod)</code>). Use it directly rather than a custom
+						Use <code>LaunchPadBooster.Networking.VersionValidators.SameMinor(mod)</code> (or
+						<code>Exact(mod)</code> / <code>SameMajor(mod)</code>) directly instead of a custom
 						<code>IVersionValidator</code>.
 					</p>
 				</div>
@@ -238,7 +287,12 @@ internal static class OptionalConsoleCompat {
 							<tr>
 								<td data-label="Method"><code>void SendToPeers(this INetworkMessage message)</code></td>
 								<td data-label="Returns"><code>void</code></td>
-								<td data-label="Behaviour">Sends <code>message</code> via <code>SendAll(-1)</code> when running on the server, or via <code>SendToHost()</code> when running as a client. Safe no-op in singleplayer or when <code>message == null</code>.</td>
+								<td data-label="Behaviour"><code>SendAll(-1)</code> on server, <code>SendToHost()</code> on client. No-op in singleplayer or if <code>message == null</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Method"><code>void SendToPeersExcept(this INetworkMessage message, long exceptClientId)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour"><code>SendAll(exceptClientId)</code> on server, <code>SendToHost()</code> on client. No-op in singleplayer or if <code>message == null</code>.</td>
 							</tr>
 						</tbody>
 					</table>

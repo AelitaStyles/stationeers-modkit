@@ -170,4 +170,130 @@ public sealed class ModLifecycleTests {
 
 		Assert.Equal(1, calls);
 	}
+
+	[Fact]
+	public void RunPrefabsLoadedAndAfterLoadDataFiles_InvokeInRegistrationOrder() {
+		var lifecycle = new ModLifecycle();
+		var order = new List<string>();
+
+		lifecycle.OnPrefabsLoaded(() => order.Add("prefab-1"));
+		lifecycle.OnPrefabsLoaded(() => order.Add("prefab-2"));
+		lifecycle.OnAfterLoadDataFiles(() => order.Add("data-1"));
+		lifecycle.OnAfterLoadDataFiles(() => order.Add("data-2"));
+
+		lifecycle.RunPrefabsLoaded();
+		lifecycle.RunAfterLoadDataFiles();
+
+		Assert.Equal(new[] { "prefab-1", "prefab-2", "data-1", "data-2" }, order);
+	}
+
+	[Fact]
+	public void Clear_RemovesPrefabsLoadedAndAfterLoadDataFilesHooks() {
+		var lifecycle = new ModLifecycle();
+		int calls = 0;
+
+		lifecycle.OnPrefabsLoaded(() => calls++);
+		lifecycle.OnAfterLoadDataFiles(() => calls++);
+
+		lifecycle.Clear();
+
+		lifecycle.RunPrefabsLoaded();
+		lifecycle.RunAfterLoadDataFiles();
+
+		Assert.Equal(0, calls);
+	}
+
+	[Fact]
+	public void PatchAndClear_UnpatchesCleanlyAndRePatchesWithoutDuplication() {
+		var harmony = new HarmonyLib.Harmony();
+		var lifecycle = new ModLifecycle();
+		int prefabsLoadedCalls = 0;
+		lifecycle.OnPrefabsLoaded(() => prefabsLoadedCalls++);
+
+		try {
+			lifecycle.Patch(harmony);
+			Assert.Equal(7, harmony.Patches.Count);
+			Assert.Empty(harmony.Unpatches);
+
+			Assets.Scripts.Objects.Prefab.RaisePrefabsLoaded();
+			Assert.Equal(1, prefabsLoadedCalls);
+
+			lifecycle.Clear();
+			Assert.Equal(7, harmony.Unpatches.Count);
+
+			// Event should be unsubscribed after Clear().
+			Assets.Scripts.Objects.Prefab.RaisePrefabsLoaded();
+			Assert.Equal(1, prefabsLoadedCalls);
+
+			// Re-patching should re-apply the 7 hooks cleanly.
+			lifecycle.OnPrefabsLoaded(() => prefabsLoadedCalls++);
+			lifecycle.Patch(harmony);
+			Assert.Equal(14, harmony.Patches.Count);
+
+			Assets.Scripts.Objects.Prefab.RaisePrefabsLoaded();
+			Assert.Equal(2, prefabsLoadedCalls);
+		} finally {
+			lifecycle.Clear();
+		}
+	}
+
+	[Fact]
+	public void Patch_NullHarmony_ThrowsArgumentNullException() {
+		var lifecycle = new ModLifecycle();
+		Assert.Throws<ArgumentNullException>(() => lifecycle.Patch(null));
+	}
+
+	[Fact]
+	public void Patch_WhenAllHarmonyPatchesThrow_AllowsCleanRetry() {
+		var harmony = new HarmonyLib.Harmony { ThrowOnPatch = new InvalidOperationException("patch failed") };
+		var lifecycle = new ModLifecycle();
+		var errors = new List<Exception>();
+
+		try {
+			lifecycle.Patch(harmony, errors.Add);
+			Assert.Equal(7, errors.Count);
+			Assert.Empty(harmony.Patches);
+
+			// Once Harmony succeeds, retrying Patch() should apply all 7 hooks cleanly.
+			harmony.ThrowOnPatch = null;
+			lifecycle.Patch(harmony, errors.Add);
+			Assert.Equal(7, harmony.Patches.Count);
+		} finally {
+			lifecycle.Clear();
+		}
+	}
+
+	[Fact]
+	public void Patch_MultipleLifecycles_UnpatchesOnlyAfterLastClear() {
+		var harmony = new HarmonyLib.Harmony();
+		var first = new ModLifecycle();
+		var second = new ModLifecycle();
+		int firstCalls = 0;
+		int secondCalls = 0;
+		first.OnPrefabsLoaded(() => firstCalls++);
+		second.OnPrefabsLoaded(() => secondCalls++);
+
+		try {
+			first.Patch(harmony);
+			second.Patch(harmony);
+			Assert.Equal(7, harmony.Patches.Count);
+
+			Assets.Scripts.Objects.Prefab.RaisePrefabsLoaded();
+			Assert.Equal(1, firstCalls);
+			Assert.Equal(1, secondCalls);
+
+			first.Clear();
+			Assert.Empty(harmony.Unpatches);
+
+			Assets.Scripts.Objects.Prefab.RaisePrefabsLoaded();
+			Assert.Equal(1, firstCalls);
+			Assert.Equal(2, secondCalls);
+
+			second.Clear();
+			Assert.Equal(7, harmony.Unpatches.Count);
+		} finally {
+			first.Clear();
+			second.Clear();
+		}
+	}
 }

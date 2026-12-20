@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Core Utilities | Stationeers Mod Kit</title>
+	<meta name="description" content="API reference for ComponentLookup, IScrollCycleItem, InteractionHelper, CircuitHolderHelper, ConfigHelper, LogicValueHelper, PayloadEncoding, ThingStatePersistence, BinaryIoHelper, UnitFormatting, and KeyLabelFormatter in Stationeers Mod Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers Mod Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./lifecycle.html">Lifecycle &amp; Lifetime</a></li>
+					<li><a href="./utilities.html" aria-current="page">Core Utilities</a></li>
+					<li><a href="./compat-networking.html">Compat &amp; Networking</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main-content" class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#component-lookup"><code>ComponentLookup</code></a></li>
+				<li><a href="#interaction-helper"><code>IScrollCycleItem</code> &amp; <code>InteractionHelper</code></a></li>
+				<li><a href="#circuit-holder-helper"><code>CircuitHolderHelper</code></a></li>
+				<li><a href="#config-helper"><code>ConfigHelper</code></a></li>
+				<li><a href="#core-utilities"><code>LogicValueHelper</code> &amp; <code>PayloadEncoding</code></a></li>
+				<li><a href="#thing-state-persistence"><code>ThingStatePersistence</code></a></li>
+				<li><a href="#binary-io-helper"><code>BinaryIoHelper</code></a></li>
+				<li><a href="#formatting-helpers"><code>UnitFormatting</code> &amp; <code>KeyLabelFormatter</code></a></li>
+			</ul>
+		</aside>
+
+		<div class="page-content">
+			<section class="page-intro">
+				<h1>Core Utilities</h1>
+				<p class="lead">
+					Core utilities in <code>Stationeers.ModKit</code> (<code>src/Core/</code>): Unity component
+					lookups, held-item and slot interaction helpers, circuit and config helpers, logic/payload
+					utilities, persistence, binary I/O, and formatting.
+				</p>
+			</section>
+
+			<section aria-labelledby="component-lookup">
+				<h2 id="component-lookup"><code>ComponentLookup</code></h2>
+				<p class="decl">public static class ComponentLookup &middot; Stationeers.ModKit &middot; src/Core/ComponentLookup.cs</p>
+				<p>
+					Unity-safe component lookups using explicit <code>!= null</code> checks on native objects. All
+					methods return <code>null</code> when <code>owner</code> is null or destroyed.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="component-lookup-caption" class="table-wrapper">
+					<table>
+						<caption id="component-lookup-caption">ComponentLookup public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>T GetOrAdd&lt;T&gt;(GameObject owner) where T : Component</code></td>
+								<td data-label="Returns"><code>T</code></td>
+								<td data-label="Behaviour">Returns existing <code>T</code> on <code>owner</code>, or adds one.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>T GetOrAdd&lt;T&gt;(Component owner) where T : Component</code></td>
+								<td data-label="Returns"><code>T</code></td>
+								<td data-label="Behaviour">Returns existing <code>T</code> on <code>owner.gameObject</code>, or adds one.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>T FindInSelfOrChildren&lt;T&gt;(GameObject owner, bool includeInactive = true) where T : Component</code></td>
+								<td data-label="Returns"><code>T</code></td>
+								<td data-label="Behaviour">First <code>T</code> on <code>owner</code> or its children.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>T FindInSelfOrChildren&lt;T&gt;(Component owner, bool includeInactive = true) where T : Component</code></td>
+								<td data-label="Returns"><code>T</code></td>
+								<td data-label="Behaviour">First <code>T</code> on <code>owner.gameObject</code> or its children.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>BoxCollider FindBoxCollider(GameObject owner)</code></td>
+								<td data-label="Returns"><code>BoxCollider</code></td>
+								<td data-label="Behaviour">First <code>BoxCollider</code> on <code>owner</code> or its children (including inactive).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>BoxCollider FindBoxCollider(Component owner)</code></td>
+								<td data-label="Returns"><code>BoxCollider</code></td>
+								<td data-label="Behaviour">First <code>BoxCollider</code> on <code>owner.gameObject</code> or its children (including inactive).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="interaction-helper">
+				<h2 id="interaction-helper"><code>IScrollCycleItem</code> &amp; <code>InteractionHelper</code></h2>
+				<p class="decl">public interface IScrollCycleItem / public static class InteractionHelper &middot; Stationeers.ModKit &middot; src/Core/InteractionHelper.cs</p>
+				<p>
+					Held-item scroll cycling, passive tooltips, plain-string <code>DelayedActionInstance</code> failures,
+					and recursive slot search.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="interaction-helper-caption" class="table-wrapper">
+					<table>
+						<caption id="interaction-helper-caption">IScrollCycleItem and InteractionHelper public members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>void IScrollCycleItem.OnScrollCycle(int delta)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Called when scrolled in the active hand (<code>+1</code> next, <code>-1</code> previous).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void InteractionHelper.AppendPassiveTooltipLine(ref PassiveTooltip tooltip, string line)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Appends non-empty <code>line</code> to <code>tooltip.Extended</code> on a new line.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool InteractionHelper.TryHandleHeldItemScroll(InventoryManager manager)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Handles mouse-wheel scroll for an active-hand <code>IScrollCycleItem</code> in <code>InventoryManager.CheckDisplaySlotInput</code> (down: <code>+1</code>, up: <code>-1</code>, matching <code>ConstructionPanel</code>). Ignored in batch mode, when <code>ConstructionPanel</code> is visible, or while <code>KeyMap.QuantityModifier</code> is held.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>Thing.DelayedActionInstance InteractionHelper.DelayedActionFailure(string actionMessage, string reason)</code></td>
+								<td data-label="Returns"><code>Thing.DelayedActionInstance</code></td>
+								<td data-label="Behaviour">Builds a disabled failure <code>Thing.DelayedActionInstance</code> from plain strings (vanilla <code>Failure</code> requires <code>GameString</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>T InteractionHelper.FindInSlotTree&lt;T&gt;(Thing root, Func&lt;T, bool&gt; predicate = null) where T : DynamicThing</code></td>
+								<td data-label="Returns"><code>T</code></td>
+								<td data-label="Behaviour">Recursively searches <code>root.Slots</code> (max depth 16) for the first alive <code>T</code> matching <code>predicate</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>T InteractionHelper.FindInSlotTree&lt;T&gt;(Slot slot, Func&lt;T, bool&gt; predicate = null) where T : DynamicThing</code></td>
+								<td data-label="Returns"><code>T</code></td>
+								<td data-label="Behaviour">Recursively searches <code>slot</code> and nested container slots (max depth 16) for the first alive <code>T</code> matching <code>predicate</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="circuit-holder-helper">
+				<h2 id="circuit-holder-helper"><code>CircuitHolderHelper</code></h2>
+				<p class="decl">public static class CircuitHolderHelper &middot; Stationeers.ModKit &middot; src/Core/CircuitHolderHelper.cs</p>
+				<p>
+					Off-thread-safe <code>ProgrammableChip</code> lookup on <code>ICircuitHolder</code> without Unity
+					<code>GetComponent</code> calls.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="circuit-holder-helper-caption" class="table-wrapper">
+					<table>
+						<caption id="circuit-holder-helper-caption">CircuitHolderHelper public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>ProgrammableChip GetChip(ICircuitHolder holder)</code></td>
+								<td data-label="Returns"><code>ProgrammableChip</code></td>
+								<td data-label="Behaviour">Returns the alive <code>ProgrammableChip</code> in <code>holder</code> (handles <code>Laptop</code> and slot-bearing <code>Thing</code>s), or <code>null</code>. Simulation-thread safe.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryGetChip(ICircuitHolder holder, out ProgrammableChip chip)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Resolves the alive <code>ProgrammableChip</code> in <code>holder</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="config-helper">
+				<h2 id="config-helper"><code>ConfigHelper</code></h2>
+				<p class="decl">public static class ConfigHelper &middot; Stationeers.ModKit &middot; src/Core/ConfigHelper.cs</p>
+				<div tabindex="0" role="region" aria-labelledby="config-helper-caption" class="table-wrapper">
+					<table>
+						<caption id="config-helper-caption">ConfigHelper public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>T Read&lt;T&gt;(ConfigEntry&lt;T&gt; entry, T fallback)</code></td>
+								<td data-label="Returns"><code>T</code></td>
+								<td data-label="Behaviour">Returns <code>entry.Value</code> if non-null, else <code>fallback</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="core-utilities">
+				<h2 id="core-utilities"><code>LogicValueHelper</code> &amp; <code>PayloadEncoding</code></h2>
+				<p class="decl">public static class LogicValueHelper / PayloadEncoding &middot; Stationeers.ModKit &middot; src/Core/</p>
+				<div tabindex="0" role="region" aria-labelledby="core-utilities-caption" class="table-wrapper">
+					<table>
+						<caption id="core-utilities-caption">LogicValueHelper and PayloadEncoding public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>int LogicValueHelper.ClampToInt(double value)</code></td>
+								<td data-label="Returns"><code>int</code></td>
+								<td data-label="Behaviour">Rounds and clamps to <code>int</code> bounds without overflow. <code>NaN</code> returns <code>0</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>int LogicValueHelper.ClampToInt(double value, int min, int max)</code></td>
+								<td data-label="Returns"><code>int</code></td>
+								<td data-label="Behaviour">Rounds and clamps to inclusive <code>[min, max]</code>. <code>NaN</code> returns <code>min</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string PayloadEncoding.Encode(string value)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">UTF-8 Base64 encodes a string for delimiter-safe payloads.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string PayloadEncoding.Decode(string encoded, string defaultValue = "")</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Decodes UTF-8 Base64; returns <code>defaultValue</code> on null, empty, or malformed input.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool PayloadEncoding.TryDecode(string encoded, out string decoded)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Decodes UTF-8 Base64; returns <code>false</code> on null, empty, or malformed input.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="thing-state-persistence">
+				<h2 id="thing-state-persistence"><code>ThingStatePersistence</code></h2>
+				<p class="decl">public static class ThingStatePersistence &middot; Stationeers.ModKit &middot; src/Core/ThingStatePersistence.cs</p>
+				<p>
+					Stores mod data in vanilla or third-party <code>ThingSaveData.States</code> via a prefixed
+					<code>InteractableState</code> entry (Stationeers ignores unknown state names), avoiding custom
+					<code>*SaveData</code> subclasses on foreign structures.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="thing-state-persistence-caption" class="table-wrapper">
+					<table>
+						<caption id="thing-state-persistence-caption">ThingStatePersistence public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>void Write(ThingSaveData saveData, string prefix, string payload)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Replaces entries matching <code>prefix</code> with one entry carrying <code>payload</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Remove(ThingSaveData saveData, string prefix)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Removes all entries whose <code>StateName</code> starts with <code>prefix</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryRead(ThingSaveData saveData, string prefix, out string payload)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Reads the payload suffix of the first matching entry.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool WriteXml&lt;T&gt;(ThingSaveData saveData, string prefix, T value, Action&lt;string&gt; logWarning = null)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">XML-serialises <code>value</code> (cached <code>XmlSerializer</code>) to a Base64 entry under <code>prefix</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryReadXml&lt;T&gt;(ThingSaveData saveData, string prefix, out T value, Action&lt;string&gt; logWarning = null)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Reads and deserialises a Base64 XML entry under <code>prefix</code>; <code>false</code> if missing or malformed.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="binary-io-helper">
+				<h2 id="binary-io-helper"><code>BinaryIoHelper</code></h2>
+				<p class="decl">public static class BinaryIoHelper &middot; Stationeers.ModKit &middot; src/Core/BinaryIoHelper.cs</p>
+				<div tabindex="0" role="region" aria-labelledby="binary-io-caption" class="table-wrapper">
+					<table>
+						<caption id="binary-io-caption">BinaryIoHelper public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>void WriteByteArray(RocketBinaryWriter writer, byte[] data)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Writes length-prefixed byte array (<code>null</code> writes length <code>0</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>byte[] ReadByteArray(RocketBinaryReader reader, int maxAllowed)</code></td>
+								<td data-label="Returns"><code>byte[]</code></td>
+								<td data-label="Behaviour">Reads length-prefixed byte array; returns <code>Array.Empty&lt;byte&gt;()</code> if length &lt;= <code>0</code> or &gt; <code>maxAllowed</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void WriteIdBytePairs&lt;T&gt;(RocketBinaryWriter writer, IReadOnlyCollection&lt;KeyValuePair&lt;long, T&gt;&gt; entries, Func&lt;T, byte&gt; toByte)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Writes count-prefixed <code>(Int64, Byte)</code> pairs (<code>null</code> writes count <code>0</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool ReadIdBytePairs(RocketBinaryReader reader, int maxAllowed, Action&lt;long, byte&gt; onEntry)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Reads count-prefixed <code>(Int64, Byte)</code> pairs, invoking <code>onEntry</code> for each. Returns <code>false</code> without reading if count &lt; <code>0</code> or &gt; <code>maxAllowed</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="formatting-helpers">
+				<h2 id="formatting-helpers"><code>UnitFormatting</code> &amp; <code>KeyLabelFormatter</code></h2>
+				<p class="decl">public static class UnitFormatting / KeyLabelFormatter &middot; Stationeers.ModKit &middot; src/Core/</p>
+				<div tabindex="0" role="region" aria-labelledby="formatting-caption" class="table-wrapper">
+					<table>
+						<caption id="formatting-caption">UnitFormatting and KeyLabelFormatter public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>string UnitFormatting.FormatPowerWatts(float watts)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Formats power in <code>W</code>, <code>kW</code>, or <code>MW</code> with adaptive precision.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string UnitFormatting.FormatPressureKpa(double kPa)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Formats kPa with adaptive decimal precision.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string UnitFormatting.FormatPressureCompact(double kPa)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Compact pressure: <code>kPa</code> below 1000, <code>MPa</code> at 1000+; returns <code>"0 kPa"</code> if negative or invalid.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string UnitFormatting.FormatCelsiusFromKelvin(double kelvin)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Kelvin to °C (1 decimal place), or <code>"-"</code> for vacuum/invalid.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string UnitFormatting.FormatDistanceMetres(float metres)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Distance in <code>m</code> or <code>km</code>, or <code>"?"</code> if invalid.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string UnitFormatting.FormatLogicValue(double value)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Formats IC10 <code>double</code> without trailing zeroes on whole numbers.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string UnitFormatting.FormatDuration(double seconds)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Seconds as <code>mm:ss</code>, or <code>"--:--"</code> if negative or invalid.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string UnitFormatting.FormatPercent(double ratio01)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">0..1 ratio as whole-number percentage clamped to 0..100% (<code>"0%"</code> on <code>NaN</code>/infinity).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string KeyLabelFormatter.FormatKeyName(KeyCode key)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Compact <code>KeyCode</code> label (normalises left/right Shift, Ctrl, Alt).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool KeyLabelFormatter.IsShiftHeld()</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> if either Shift key is held; <code>false</code> in batch mode.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool KeyLabelFormatter.IsKeyHeld(KeyCode key)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> if <code>key</code> is held; <code>false</code> in batch mode or for <code>KeyCode.None</code>. <code>KeyCode.LeftShift</code> matches either Shift key.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers Mod Kit &middot; Namespace <code>Stationeers.ModKit</code> &middot; MIT Licence</p>
+		</div>
+	</footer>
+	<script defer src="./search-index.js"></script>
+	<script defer src="./search.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-core.min.js" data-manual></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-clike.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-csharp.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-markup.min.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			if (!window.Prism) {
+				return;
+			}
+			document.querySelectorAll("td:first-child > code").forEach(function (el) {
+				if (!el.querySelector("a") && !el.className) {
+					el.className = "language-csharp";
+				}
+			});
+			Prism.highlightAll();
+		});
+	</script>
+</body>
+</html>

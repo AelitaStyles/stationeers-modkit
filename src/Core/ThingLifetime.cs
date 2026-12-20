@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Aelita Styles
 // SPDX-License-Identifier: MIT
 
-using System;
-using System.Globalization;
 using Assets.Scripts.Objects;
 using UnityEngine;
 
@@ -11,7 +9,7 @@ namespace Stationeers.ModKit;
 /// <summary>
 /// Lifetime guards, numeric sanitisation, and build timestamp parsing helpers shared across Stationeers mods.
 /// </summary>
-public static class ThingLifetime {
+public static partial class ThingLifetime {
 	/// <summary>
 	/// Returns <c>true</c> when <paramref name="thing"/> is still alive in Unity and has not been marked for destruction.
 	/// </summary>
@@ -44,48 +42,45 @@ public static class ThingLifetime {
 	}
 
 	/// <summary>
+	/// Looks up a <see cref="Thing"/> of type <typeparamref name="T"/> by <paramref name="referenceId"/>
+	/// and returns <c>true</c> only when it exists and is still alive.
+	/// </summary>
+	public static bool TryFindAlive<T>(long referenceId, out T thing) where T : Thing {
+		if (referenceId == 0) {
+			thing = null;
+			return false;
+		}
+		T found = Thing.Find<T>(referenceId);
+		if (!found.IsAlive()) {
+			thing = null;
+			return false;
+		}
+		thing = found;
+		return true;
+	}
+
+	/// <summary>
 	/// Returns <c>true</c> when <paramref name="thing"/> is alive, unoccluded, within <paramref name="maxDistance"/>
 	/// metres of <see cref="Camera.main"/>, and roughly in front of the camera.
 	/// </summary>
 	public static bool IsVisibleToCamera(this Thing thing, float maxDistance = 48f) {
-		if (!thing.IsAlive() || thing.IsOccluded) {
+		if (!thing.IsAlive() || thing.IsOccluded || float.IsNaN(maxDistance) || maxDistance < 0f) {
 			return false;
 		}
 		Camera cam = Camera.main;
 		if (cam == null) {
 			return false;
 		}
-		Vector3 delta = thing.transform.position - cam.transform.position;
+		Transform thingTransform = thing.transform;
+		Transform camTransform = cam.transform;
+		if (thingTransform == null || camTransform == null) {
+			return false;
+		}
+		Vector3 delta = thingTransform.position - camTransform.position;
 		float sqrDist = delta.sqrMagnitude;
 		if (sqrDist > maxDistance * maxDistance) {
 			return false;
 		}
-		return sqrDist <= 9f || Vector3.Dot(cam.transform.forward, delta) >= -0.1f;
-	}
-
-	/// <summary>
-	/// Returns <paramref name="fallback"/> if <paramref name="value"/> is <see cref="float.NaN"/> or infinite;
-	/// otherwise clamps <paramref name="value"/> to the inclusive range [<paramref name="min"/>, <paramref name="max"/>].
-	/// </summary>
-	public static float SanitizeFloat(float value, float fallback, float min, float max) {
-		if (float.IsNaN(value) || float.IsInfinity(value)) {
-			return fallback;
-		}
-		if (value < min) return min;
-		if (value > max) return max;
-		return value;
-	}
-
-	/// <summary>
-	/// Parses a UTC ISO-8601 build timestamp using <see cref="CultureInfo.InvariantCulture"/> and
-	/// <see cref="DateTimeStyles.RoundtripKind"/>, returning <see cref="DateTime.MinValue"/> on failure.
-	/// </summary>
-	public static DateTime ParseBuildTime(string isoTimestamp) {
-		if (string.IsNullOrWhiteSpace(isoTimestamp)) {
-			return DateTime.MinValue;
-		}
-		return DateTime.TryParse(isoTimestamp, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime parsed)
-			? parsed
-			: DateTime.MinValue;
+		return sqrDist <= 9f || Vector3.Dot(camTransform.forward, delta) >= -0.1f;
 	}
 }

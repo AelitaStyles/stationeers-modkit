@@ -6,13 +6,16 @@ using System.Collections.Generic;
 using System.Reflection;
 using Assets.Scripts;
 using Assets.Scripts.Objects;
+using Assets.Scripts.UI;
 using HarmonyLib;
 
 namespace Stationeers.ModKit;
 
 public sealed partial class ModLifecycle {
+	private static readonly object PatchGate = new();
 	private static readonly List<PatchBinding> PatchedLifecycles = new();
-	private static bool _harmonyPatched;
+	private static readonly List<AppliedPostfix> AppliedPostfixes = new();
+	private static Harmony _patchedHarmony;
 	private static bool _prefabsLoadedSubscribed;
 	private static readonly Action PrefabsLoadedHandler = OnPrefabsLoadedEvent;
 
@@ -26,86 +29,214 @@ public sealed partial class ModLifecycle {
 		}
 	}
 
+	private readonly struct AppliedPostfix {
+		public readonly MethodInfo Target;
+		public readonly MethodInfo Postfix;
+
+		public AppliedPostfix(MethodInfo target, MethodInfo postfix) {
+			Target = target;
+			Postfix = postfix;
+		}
+	}
+
 	/// <summary>
-	/// Wires <see cref="WorldManager.ClearWorld"/> and <see cref="Prefab.Clear"/> Harmony postfixes
-	/// to invoke <see cref="RunClearWorld"/> and <see cref="RunClearPrefabs"/> on this lifecycle instance.
+	/// Wires <see cref="WorldManager.ClearWorld"/>, <see cref="Prefab.Clear"/>,
+	/// <see cref="WorldManager.AfterLoadDataFiles"/>, and <see cref="Prefab.OnPrefabsLoaded"/>
+	/// to dispatch lifecycle callbacks on this instance.
 	/// </summary>
 	public void Patch(Harmony harmony, Action<Exception> onError = null) {
 		if (harmony == null) {
 			throw new ArgumentNullException(nameof(harmony));
 		}
 
-		bool updated = false;
+		RegisterBinding(this, harmony, onError);
+	}
+
+	partial void DetachHarmony() {
+		UnregisterBinding(this);
+	}
+
+	private static void RegisterBinding(ModLifecycle lifecycle, Harmony harmony, Action<Exception> onError) {
+		lock (PatchGate) {
+			UpsertBinding(lifecycle, onError);
+			EnsureHarmonyPatched(harmony, onError);
+			EnsurePrefabsLoadedSubscribed(onError);
+		}
+	}
+
+	private static void UpsertBinding(ModLifecycle lifecycle, Action<Exception> onError) {
 		for (int i = 0; i < PatchedLifecycles.Count; i++) {
-			if (ReferenceEquals(PatchedLifecycles[i].Lifecycle, this)) {
-				PatchedLifecycles[i] = new PatchBinding(this, onError);
-				updated = true;
-				break;
+			if (ReferenceEquals(PatchedLifecycles[i].Lifecycle, lifecycle)) {
+				PatchedLifecycles[i] = new PatchBinding(lifecycle, onError);
+				return;
 			}
 		}
-		if (!updated) {
-			PatchedLifecycles.Add(new PatchBinding(this, onError));
+		PatchedLifecycles.Add(new PatchBinding(lifecycle, onError));
+	}
+
+	private static void EnsureHarmonyPatched(Harmony harmony, Action<Exception> onError) {
+		if (_patchedHarmony != null) {
+			return;
 		}
-
-		if (_harmonyPatched) return;
-
-		MethodInfo clearWorld = AccessTools.Method(typeof(WorldManager), nameof(WorldManager.ClearWorld));
-		if (clearWorld != null) {
-			harmony.Patch(clearWorld, postfix: new HarmonyMethod(typeof(ModLifecycle), nameof(ClearWorldPostfix)));
+		try {
+			ApplyPatch(harmony, typeof(WorldManager), nameof(WorldManager.ClearWorld), nameof(ClearWorldPostfix), isPrefix: false, onError);
+			ApplyPatch(harmony, typeof(Prefab), nameof(Prefab.Clear), nameof(ClearPrefabsPostfix), isPrefix: false, onError);
+			ApplyPatch(harmony, typeof(WorldManager), nameof(WorldManager.BeforeLoadDataFiles), nameof(BeforeLoadDataFilesPrefix), isPrefix: true, onError);
+			ApplyPatch(harmony, typeof(WorldManager), nameof(WorldManager.AfterLoadDataFiles), nameof(AfterLoadDataFilesPostfix), isPrefix: false, onError);
+			ApplyPatch(harmony, typeof(InputPrefabs), nameof(InputPrefabs.PopulateList), nameof(BeforePopulateInputPrefabsPrefix), isPrefix: true, onError);
+			ApplyPatch(harmony, typeof(InputPrefabs), nameof(InputPrefabs.PopulateList), nameof(InputPrefabsPopulatedPostfix), isPrefix: false, onError);
+			ApplyPatch(harmony, typeof(Stationpedia), nameof(Stationpedia.Initialize), nameof(BeforeStationpediaInitializePrefix), isPrefix: true, onError);
+		} finally {
+			if (AppliedPostfixes.Count > 0) {
+				_patchedHarmony = harmony;
+			}
 		}
+	}
 
-		MethodInfo clearPrefabs = AccessTools.Method(typeof(Prefab), nameof(Prefab.Clear));
-		if (clearPrefabs != null) {
-			harmony.Patch(clearPrefabs, postfix: new HarmonyMethod(typeof(ModLifecycle), nameof(ClearPrefabsPostfix)));
+	private static void EnsurePrefabsLoadedSubscribed(Action<Exception> onError) {
+		if (_prefabsLoadedSubscribed) {
+			return;
 		}
-
-		if (!_prefabsLoadedSubscribed) {
+		try {
 			EventInfo evt = typeof(Prefab).GetEvent("OnPrefabsLoaded");
 			if (evt != null) {
 				evt.AddEventHandler(null, PrefabsLoadedHandler);
 				_prefabsLoadedSubscribed = true;
 			}
+		} catch (Exception ex) {
+			onError?.Invoke(ex);
 		}
-
-		_harmonyPatched = true;
 	}
 
-	partial void DetachHarmony() {
-		for (int i = PatchedLifecycles.Count - 1; i >= 0; i--) {
-			if (ReferenceEquals(PatchedLifecycles[i].Lifecycle, this)) {
-				PatchedLifecycles.RemoveAt(i);
+	private static void UnregisterBinding(ModLifecycle lifecycle) {
+		lock (PatchGate) {
+			for (int i = PatchedLifecycles.Count - 1; i >= 0; i--) {
+				if (ReferenceEquals(PatchedLifecycles[i].Lifecycle, lifecycle)) {
+					PatchedLifecycles.RemoveAt(i);
+				}
+			}
+
+			if (PatchedLifecycles.Count != 0) {
+				return;
+			}
+
+			UnsubscribePrefabsLoaded();
+			UnpatchHarmony();
+		}
+	}
+
+	private static void UnsubscribePrefabsLoaded() {
+		if (!_prefabsLoadedSubscribed) {
+			return;
+		}
+		try {
+			typeof(Prefab).GetEvent("OnPrefabsLoaded")?.RemoveEventHandler(null, PrefabsLoadedHandler);
+		} catch {
+			// Ignore teardown errors if the game event is no longer accessible.
+		}
+		_prefabsLoadedSubscribed = false;
+	}
+
+	private static void UnpatchHarmony() {
+		if (_patchedHarmony == null) {
+			return;
+		}
+		for (int i = 0; i < AppliedPostfixes.Count; i++) {
+			try {
+				_patchedHarmony.Unpatch(AppliedPostfixes[i].Target, AppliedPostfixes[i].Postfix);
+			} catch {
+				// Ignore if the caller already called Harmony.UnpatchSelf().
 			}
 		}
-		if (PatchedLifecycles.Count == 0) {
-			if (_prefabsLoadedSubscribed) {
-				typeof(Prefab).GetEvent("OnPrefabsLoaded")?.RemoveEventHandler(null, PrefabsLoadedHandler);
-				_prefabsLoadedSubscribed = false;
+		AppliedPostfixes.Clear();
+		_patchedHarmony = null;
+	}
+
+	private static void ApplyPatch(
+		Harmony harmony,
+		Type targetType,
+		string targetMethodName,
+		string patchMethodName,
+		bool isPrefix,
+		Action<Exception> onError
+	) {
+		try {
+			MethodInfo target = AccessTools.Method(targetType, targetMethodName);
+			MethodInfo patchMethod = AccessTools.Method(typeof(ModLifecycle), patchMethodName);
+			if (target == null || patchMethod == null) {
+				return;
 			}
-			_harmonyPatched = false;
+			HarmonyMethod hm = new(patchMethod);
+			if (isPrefix) {
+				harmony.Patch(target, prefix: hm);
+			} else {
+				harmony.Patch(target, postfix: hm);
+			}
+			AppliedPostfixes.Add(new AppliedPostfix(target, patchMethod));
+		} catch (Exception ex) {
+			onError?.Invoke(ex);
+		}
+	}
+
+	private static PatchBinding[] SnapshotBindings() {
+		lock (PatchGate) {
+			return PatchedLifecycles.Count == 0 ? Array.Empty<PatchBinding>() : PatchedLifecycles.ToArray();
 		}
 	}
 
 	private static void OnPrefabsLoadedEvent() {
-		if (PatchedLifecycles.Count == 0) return;
-		PatchBinding[] snapshot = PatchedLifecycles.ToArray();
+		PatchBinding[] snapshot = SnapshotBindings();
 		for (int i = 0; i < snapshot.Length; i++) {
 			snapshot[i].Lifecycle.RunPrefabsLoaded(snapshot[i].OnError);
 		}
 	}
 
 	private static void ClearWorldPostfix() {
-		if (PatchedLifecycles.Count == 0) return;
-		PatchBinding[] snapshot = PatchedLifecycles.ToArray();
+		PatchBinding[] snapshot = SnapshotBindings();
 		for (int i = 0; i < snapshot.Length; i++) {
 			snapshot[i].Lifecycle.RunClearWorld(snapshot[i].OnError);
 		}
 	}
 
 	private static void ClearPrefabsPostfix() {
-		if (PatchedLifecycles.Count == 0) return;
-		PatchBinding[] snapshot = PatchedLifecycles.ToArray();
+		PatchBinding[] snapshot = SnapshotBindings();
 		for (int i = 0; i < snapshot.Length; i++) {
 			snapshot[i].Lifecycle.RunClearPrefabs(snapshot[i].OnError);
+		}
+	}
+
+	private static void BeforeLoadDataFilesPrefix() {
+		PatchBinding[] snapshot = SnapshotBindings();
+		for (int i = 0; i < snapshot.Length; i++) {
+			snapshot[i].Lifecycle.RunBeforeLoadDataFiles(snapshot[i].OnError);
+		}
+	}
+
+	private static void AfterLoadDataFilesPostfix() {
+		PatchBinding[] snapshot = SnapshotBindings();
+		for (int i = 0; i < snapshot.Length; i++) {
+			snapshot[i].Lifecycle.RunAfterLoadDataFiles(snapshot[i].OnError);
+		}
+	}
+
+	private static void BeforePopulateInputPrefabsPrefix() {
+		PatchBinding[] snapshot = SnapshotBindings();
+		for (int i = 0; i < snapshot.Length; i++) {
+			snapshot[i].Lifecycle.RunBeforePopulateInputPrefabs(snapshot[i].OnError);
+		}
+	}
+
+	private static void InputPrefabsPopulatedPostfix() {
+		PatchBinding[] snapshot = SnapshotBindings();
+		for (int i = 0; i < snapshot.Length; i++) {
+			snapshot[i].Lifecycle.RunInputPrefabsPopulated(snapshot[i].OnError);
+		}
+	}
+
+	private static void BeforeStationpediaInitializePrefix() {
+		PatchBinding[] snapshot = SnapshotBindings();
+		for (int i = 0; i < snapshot.Length; i++) {
+			snapshot[i].Lifecycle.RunBeforeStationpediaInitialize(snapshot[i].OnError);
 		}
 	}
 }

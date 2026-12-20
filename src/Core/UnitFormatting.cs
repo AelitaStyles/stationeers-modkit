@@ -7,7 +7,7 @@ using System.Globalization;
 namespace Stationeers.ModKit;
 
 /// <summary>
-/// Pure, Unity-free metric unit and IC10 logic value formatters shared across Stationeers mods.
+/// Pure C# metric unit and IC10 logic value formatters shared across Stationeers mods.
 /// </summary>
 public static class UnitFormatting {
 	/// <summary>
@@ -22,14 +22,19 @@ public static class UnitFormatting {
 			return (watts / 1_000_000f).ToString("F2", CultureInfo.InvariantCulture) + " MW";
 		}
 		if (watts >= 1_000f) {
-			float kw = watts / 1_000f;
-			return kw >= 100f
-				? kw.ToString("F0", CultureInfo.InvariantCulture) + " kW"
-				: kw >= 10f
-					? kw.ToString("F1", CultureInfo.InvariantCulture) + " kW"
-					: kw.ToString("F2", CultureInfo.InvariantCulture) + " kW";
+			return FormatKilowatts(watts / 1_000f);
 		}
 		return Math.Round(watts).ToString("F0", CultureInfo.InvariantCulture) + " W";
+	}
+
+	private static string FormatKilowatts(float kw) {
+		if (kw >= 100f) {
+			return kw.ToString("F0", CultureInfo.InvariantCulture) + " kW";
+		}
+		if (kw >= 10f) {
+			return kw.ToString("F1", CultureInfo.InvariantCulture) + " kW";
+		}
+		return kw.ToString("F2", CultureInfo.InvariantCulture) + " kW";
 	}
 
 	/// <summary>
@@ -69,6 +74,9 @@ public static class UnitFormatting {
 			return "-";
 		}
 		double celsius = kelvin - 273.15;
+		if (Math.Abs(celsius) < 0.05) {
+			celsius = 0.0;
+		}
 		return celsius.ToString("F1", CultureInfo.InvariantCulture) + " °C";
 	}
 
@@ -96,9 +104,36 @@ public static class UnitFormatting {
 			return "NaN";
 		}
 		double rounded = Math.Round(value, 3, MidpointRounding.AwayFromZero);
+		if (rounded == 0.0) {
+			return "0";
+		}
 		if (Math.Abs(rounded - Math.Round(rounded)) < 0.0005) {
 			return Math.Round(rounded).ToString("F0", CultureInfo.InvariantCulture);
 		}
 		return rounded.ToString("0.###", CultureInfo.InvariantCulture);
+	}
+
+	/// <summary>
+	/// Formats a duration in seconds as <c>mm:ss</c>, or <c>"--:--"</c> when invalid or negative.
+	/// </summary>
+	public static string FormatDuration(double seconds) {
+		if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds < 0.0) {
+			return "--:--";
+		}
+		int total = (int)Math.Floor(seconds);
+		int mins = total / 60;
+		int secs = total % 60;
+		return $"{mins.ToString("D2", CultureInfo.InvariantCulture)}:{secs.ToString("D2", CultureInfo.InvariantCulture)}";
+	}
+
+	/// <summary>
+	/// Formats a 0..1 ratio as a whole-number percentage clamped to 0..100%.
+	/// </summary>
+	public static string FormatPercent(double ratio01) {
+		if (double.IsNaN(ratio01) || double.IsInfinity(ratio01)) {
+			return "0%";
+		}
+		double pct = Math.Max(0.0, Math.Min(100.0, ratio01 * 100.0));
+		return $"{Math.Round(pct).ToString("F0", CultureInfo.InvariantCulture)}%";
 	}
 }

@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Aelita Styles
 // SPDX-License-Identifier: MIT
 
+using System;
+using System.Collections.Generic;
+using Assets.Scripts.Networking;
+using Assets.Scripts.Objects;
 using Xunit;
 
 namespace Stationeers.ModKit.Tests;
@@ -55,6 +59,7 @@ public sealed class ModKitUtilitiesTests {
 	[Theory]
 	[InlineData(0.0, "-")]
 	[InlineData(293.15, "20.0 °C")]
+	[InlineData(273.14, "0.0 °C")]
 	public void UnitFormatting_FormatCelsiusFromKelvin(double kelvin, string expected) {
 		Assert.Equal(expected, UnitFormatting.FormatCelsiusFromKelvin(kelvin));
 	}
@@ -72,7 +77,88 @@ public sealed class ModKitUtilitiesTests {
 	[InlineData(double.NaN, "NaN")]
 	[InlineData(42.0, "42")]
 	[InlineData(3.125, "3.125")]
+	[InlineData(-0.0001, "0")]
+	[InlineData(-0.0, "0")]
 	public void UnitFormatting_FormatLogicValue(double value, string expected) {
 		Assert.Equal(expected, UnitFormatting.FormatLogicValue(value));
+	}
+
+	public sealed class SampleStateDto {
+		public string Label { get; set; }
+		public int Count { get; set; }
+	}
+
+	[Fact]
+	public void ThingStatePersistence_WriteReadRemoveAndXmlRoundTrip() {
+		var saveData = new ThingSaveData();
+		ThingStatePersistence.Write(saveData, "MOD:", "first");
+		ThingStatePersistence.Write(saveData, "MOD:", "second");
+
+		Assert.Single(saveData.States);
+		Assert.True(ThingStatePersistence.TryRead(saveData, "MOD:", out string payload));
+		Assert.Equal("second", payload);
+
+		ThingStatePersistence.Remove(saveData, "MOD:");
+		Assert.False(ThingStatePersistence.TryRead(saveData, "MOD:", out _));
+
+		var dto = new SampleStateDto { Label = "Tea", Count = 7 };
+		Assert.True(ThingStatePersistence.WriteXml(saveData, "XML:", dto));
+		Assert.True(ThingStatePersistence.TryReadXml(saveData, "XML:", out SampleStateDto loaded));
+		Assert.Equal("Tea", loaded.Label);
+		Assert.Equal(7, loaded.Count);
+
+		// Malformed XML entry fails softly and logs warning.
+		ThingStatePersistence.Write(saveData, "XML:", "!!!bad-base64!!!");
+		string warning = null;
+		Assert.False(ThingStatePersistence.TryReadXml(saveData, "XML:", out SampleStateDto _, msg => warning = msg));
+		Assert.NotNull(warning);
+	}
+
+	[Fact]
+	public void BinaryIoHelper_RoundTripsAndEnforcesBounds() {
+		byte[] sample = { 1, 2, 3, 250 };
+		byte[] encoded;
+		using (var writer = new RocketBinaryWriter()) {
+			BinaryIoHelper.WriteByteArray(writer, sample);
+			BinaryIoHelper.WriteByteArray(writer, null);
+			encoded = writer.ToArray();
+		}
+
+		using (var reader = new RocketBinaryReader(encoded)) {
+			Assert.Equal(sample, BinaryIoHelper.ReadByteArray(reader, 16));
+			Assert.Empty(BinaryIoHelper.ReadByteArray(reader, 16));
+		}
+
+		// Exceeding maxAllowed returns empty without allocating oversized buffers.
+		using (var reader = new RocketBinaryReader(encoded)) {
+			Assert.Empty(BinaryIoHelper.ReadByteArray(reader, 2));
+		}
+
+		Assert.Throws<ArgumentNullException>(() => BinaryIoHelper.WriteByteArray(null, sample));
+		Assert.Throws<ArgumentNullException>(() => BinaryIoHelper.ReadByteArray(null, 16));
+	}
+
+	[Fact]
+	public void InteractionHelper_DelayedActionFailureAndSlotTreeLookup() {
+		Thing.DelayedActionInstance failed = InteractionHelper.DelayedActionFailure("Open", "Locked");
+		Assert.True(failed.IsDisabled);
+		Assert.True(failed.Failed);
+		Assert.Equal("Open", failed.ActionMessage);
+		Assert.Equal(new[] { "Locked" }, failed.StateMessages);
+
+		var target = new DynamicThing { Tag = "match" };
+		var destroyed = new DynamicThing { Tag = "match", IsDestroyed = true };
+		var bag = new DynamicThing { Slots = new List<Slot> { new(destroyed), new(target) } };
+		var root = new Thing { Slots = new List<Slot> { new(bag) } };
+
+		DynamicThing found = InteractionHelper.FindInSlotTree<DynamicThing>(root, d => d.Tag == "match");
+		Assert.Same(target, found);
+
+		// Cyclic slot graph terminates cleanly without StackOverflowException.
+		var cyclicA = new DynamicThing();
+		var cyclicB = new DynamicThing();
+		cyclicA.Slots.Add(new Slot(cyclicB));
+		cyclicB.Slots.Add(new Slot(cyclicA));
+		Assert.Null(InteractionHelper.FindInSlotTree<DynamicThing>(cyclicA, d => d.Tag == "missing"));
 	}
 }
