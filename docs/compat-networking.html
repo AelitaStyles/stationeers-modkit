@@ -5,7 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="color-scheme" content="light dark">
 	<title>Compat &amp; Networking | Stationeers Mod Kit</title>
-	<meta name="description" content="API reference for AssemblyProbe, SoftTypeProbe, SoftModCompat, and NetworkMessageExtensions in Stationeers Mod Kit.">
+	<meta name="description" content="API reference for AssemblyProbe, SoftTypeProbe, SoftModCompat, NetworkMessageExtensions, BoardPayloadMessageBase, StreamPolicyMessageBase, ThingByteSyncMessage, and HeldItemValidation in Stationeers Mod Kit.">
 	<link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -17,8 +17,10 @@
 			<nav class="primary-nav" aria-label="Primary">
 				<ul>
 					<li><a href="./index.html">Overview</a></li>
-					<li><a href="./lifecycle.html">Lifecycle &amp; Lifetime</a></li>
+					<li><a href="./lifecycle.html">Lifecycle</a></li>
 					<li><a href="./utilities.html">Core Utilities</a></li>
+					<li><a href="./storage-io.html">Storage &amp; I/O</a></li>
+					<li><a href="./audio-security.html">Audio &amp; Security</a></li>
 					<li><a href="./compat-networking.html" aria-current="page">Compat &amp; Networking</a></li>
 				</ul>
 			</nav>
@@ -43,6 +45,10 @@
 						<li><a href="#networking-example">LaunchPadBooster setup</a></li>
 					</ul>
 				</li>
+				<li><a href="#board-payload-message-base"><code>BoardPayloadMessageBase&lt;TComponent&gt;</code></a></li>
+				<li><a href="#stream-policy-message-base"><code>StreamPolicyMessageBase</code></a></li>
+				<li><a href="#thing-byte-sync-message"><code>ThingByteSyncMessage</code></a></li>
+				<li><a href="#held-item-validation"><code>HeldItemValidation</code></a></li>
 			</ul>
 		</aside>
 
@@ -51,7 +57,7 @@
 				<h1>Compat &amp; Networking</h1>
 				<p class="lead">
 					Optional mod-compat helpers in <code>Stationeers.ModKit</code> (<code>src/Compat/</code>) and
-					<code>LaunchPadBooster</code> peer dispatch in <code>Stationeers.ModKit.Networking</code>
+					<code>LaunchPadBooster</code> networking helpers in <code>Stationeers.ModKit.Networking</code>
 					(<code>src/Networking/</code>).
 				</p>
 			</section>
@@ -65,6 +71,9 @@
 					permanently caches an early miss. <code>AssemblyProbe</code> hooks
 					<code>AppDomain.CurrentDomain.AssemblyLoad</code> with a thread-safe dirty flag for non-dynamic
 					assemblies, avoiding per-frame <code>GetAssemblies()</code> allocations while catching late loads.
+					An internal <code>Unsubscribe()</code> helper (used by <code>SoftTypeProbe</code>) also allows
+					detaching the event without permanently disposing the probe, so a subsequent <code>Reset()</code>
+					can re-arm it.
 				</p>
 
 				<div tabindex="0" role="region" aria-labelledby="assembly-probe-api-caption" class="table-wrapper">
@@ -81,7 +90,7 @@
 							<tr>
 								<td data-label="Method"><code>bool ShouldProbe()</code></td>
 								<td data-label="Returns"><code>bool</code></td>
-								<td data-label="Behaviour">Lazily hooks <code>AppDomain.AssemblyLoad</code>. Returns <code>true</code> on first call or after a non-dynamic assembly loads, atomically clearing the dirty flag.</td>
+								<td data-label="Behaviour">Returns <code>false</code> once disposed. Otherwise lazily hooks <code>AppDomain.AssemblyLoad</code> and returns <code>true</code> on first call or after a non-dynamic assembly loads, atomically clearing the dirty flag.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>void ProbeIfNeeded(Action probe)</code></td>
@@ -91,12 +100,12 @@
 							<tr>
 								<td data-label="Method"><code>void Reset()</code></td>
 								<td data-label="Returns"><code>void</code></td>
-								<td data-label="Behaviour">Marks dirty; next <code>ShouldProbe()</code> returns <code>true</code>.</td>
+								<td data-label="Behaviour">Marks dirty (if not disposed); next <code>ShouldProbe()</code> returns <code>true</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>void Dispose()</code></td>
 								<td data-label="Returns"><code>void</code></td>
-								<td data-label="Behaviour">Unhooks <code>AppDomain.AssemblyLoad</code> and resets dirty flag (call on plugin shutdown).</td>
+								<td data-label="Behaviour">Unhooks <code>AppDomain.AssemblyLoad</code>, clears the dirty flag, and permanently stops future probes (call on plugin shutdown).</td>
 							</tr>
 						</tbody>
 					</table>
@@ -107,9 +116,10 @@
 				<h2 id="soft-type-probe"><code>SoftTypeProbe</code></h2>
 				<p class="decl">public sealed class SoftTypeProbe : IDisposable &middot; Stationeers.ModKit &middot; src/Compat/SoftModCompat.cs</p>
 				<p>
-					Cached presence check and <code>Type</code> resolver for one optional external type. Wraps
-					<code>AssemblyProbe</code> and <code>SoftModCompat.TryFindType</code>, re-probing only when
-					non-dynamic assemblies load.
+					Thread-safe cached presence check and <code>Type</code> resolver for one optional external type.
+					Wraps <code>AssemblyProbe</code> and <code>SoftModCompat.TryFindType</code>, re-probing only when
+					non-dynamic assemblies load and automatically unsubscribing from
+					<code>AppDomain.AssemblyLoad</code> as soon as the target type resolves.
 				</p>
 
 				<div tabindex="0" role="region" aria-labelledby="soft-type-probe-api-caption" class="table-wrapper">
@@ -131,7 +141,7 @@
 							<tr>
 								<td data-label="Signature"><code>Type ResolvedType { get; }</code></td>
 								<td data-label="Returns"><code>Type</code></td>
-								<td data-label="Behaviour">Resolved <code>Type</code>, or <code>null</code> if absent. Cached once found.</td>
+								<td data-label="Behaviour">Resolved <code>Type</code>, or <code>null</code> if absent. Cached once found and automatically unsubscribes from <code>AppDomain.AssemblyLoad</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Signature"><code>bool IsPresent { get; }</code></td>
@@ -146,12 +156,12 @@
 							<tr>
 								<td data-label="Signature"><code>void Reset()</code></td>
 								<td data-label="Returns"><code>void</code></td>
-								<td data-label="Behaviour">Clears cached type and marks the underlying <code>AssemblyProbe</code> dirty.</td>
+								<td data-label="Behaviour">Clears cached type and re-arms the underlying <code>AssemblyProbe</code> so the next lookup re-subscribes and re-probes.</td>
 							</tr>
 							<tr>
 								<td data-label="Signature"><code>void Dispose()</code></td>
 								<td data-label="Returns"><code>void</code></td>
-								<td data-label="Behaviour">Unhooks <code>AppDomain.AssemblyLoad</code> and clears cached state (call on plugin shutdown).</td>
+								<td data-label="Behaviour">Permanently unhooks <code>AppDomain.AssemblyLoad</code> and clears cached state (call on plugin shutdown).</td>
 							</tr>
 						</tbody>
 					</table>
@@ -259,7 +269,8 @@ internal static class OptionalConsoleCompat {
 				<div class="callout callout-info">
 					<span class="callout-title">Optional networking module</span>
 					<p>
-						Omitted when <code>&lt;StationeersModKitNetworking&gt;false&lt;/StationeersModKitNetworking&gt;</code>
+						All types in <code>Stationeers.ModKit.Networking</code> (<code>src/Networking/</code>) are
+						omitted when <code>&lt;StationeersModKitNetworking&gt;false&lt;/StationeersModKitNetworking&gt;</code>
 						is set above the <code>&lt;Import&gt;</code> in your <code>.csproj</code>.
 					</p>
 				</div>
@@ -294,6 +305,11 @@ internal static class OptionalConsoleCompat {
 								<td data-label="Returns"><code>void</code></td>
 								<td data-label="Behaviour"><code>SendAll(exceptClientId)</code> on server, <code>SendToHost()</code> on client. No-op in singleplayer or if <code>message == null</code>.</td>
 							</tr>
+							<tr>
+								<td data-label="Method"><code>bool SendToClientId(this INetworkMessage message, long clientId)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Resolves <code>Client.Find(clientId)</code> on the server and calls <code>message.SendToClient(target)</code>. Returns <code>false</code> if <code>message == null</code>, not running as server, or client is not found.</td>
+							</tr>
 						</tbody>
 					</table>
 				</div>
@@ -323,6 +339,248 @@ public sealed class MyMultiplayerPlugin : BaseUnityPlugin {
 		new MyStateMessage { Value = value }.SendToPeers();
 	}
 }</code></pre>
+			</section>
+
+			<section aria-labelledby="board-payload-message-base">
+				<h2 id="board-payload-message-base"><code>BoardPayloadMessageBase&lt;TComponent&gt;</code></h2>
+				<p class="decl">public abstract class BoardPayloadMessageBase&lt;TComponent&gt; : INetworkMessage where TComponent : Component &middot; Stationeers.ModKit.Networking &middot; src/Networking/BoardPayloadMessageBase.cs</p>
+				<p>
+					Shared base for state-sync messages targeting a <code>Component</code> on a <code>Thing</code>
+					identified by <code>ReferenceId</code> and carrying a bounded string <code>Payload</code>, with
+					built-in length rejection and server-side feature gating.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="board-payload-message-base-caption" class="table-wrapper">
+					<table>
+						<caption id="board-payload-message-base-caption">BoardPayloadMessageBase&lt;TComponent&gt; members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Access</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>long ReferenceId { get; set; }</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Reference ID of the target <code>Thing</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string Payload { get; set; }</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Serialised state payload string (defaults to <code>string.Empty</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>BoardPayloadMessageBase()</code> / <code>BoardPayloadMessageBase(long referenceId, string payload)</code></td>
+								<td data-label="Access">protected</td>
+								<td data-label="Behaviour">Parameterless constructor for LaunchPadBooster deserialisation and convenience payload constructor.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>int MaxPayloadLength { get; }</code></td>
+								<td data-label="Access">protected abstract</td>
+								<td data-label="Behaviour">Maximum permitted payload string length accepted during <code>Deserialize</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsFeatureEnabled { get; }</code></td>
+								<td data-label="Access">protected abstract</td>
+								<td data-label="Behaviour">Returns <code>true</code> when this feature is enabled under server policy.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Serialize(RocketBinaryWriter writer)</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Writes <code>ReferenceId</code> and <code>Payload</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Deserialize(RocketBinaryReader reader)</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Reads <code>ReferenceId</code> and <code>Payload</code>; marks the message rejected if length exceeds <code>MaxPayloadLength</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Process(long clientId)</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Drops rejected messages or disabled features on the server, resolves the alive <code>Thing</code> and <code>TComponent</code>, and invokes <code>ApplyToBoard</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void ApplyToBoard(TComponent component, string payload, long clientId)</code></td>
+								<td data-label="Access">protected abstract</td>
+								<td data-label="Behaviour">Applies the validated payload to the resolved component.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="stream-policy-message-base">
+				<h2 id="stream-policy-message-base"><code>StreamPolicyMessageBase</code></h2>
+				<p class="decl">public abstract class StreamPolicyMessageBase : INetworkMessage &middot; Stationeers.ModKit.Networking &middot; src/Networking/StreamPolicyMessageBase.cs</p>
+				<p>
+					Shared base for server-to-client stream policy broadcasts carrying a
+					<a href="./audio-security.html#server-policy-config"><code>StreamPolicyMode</code></a> byte and
+					comma-separated domain allowlist/denylist strings. Fails closed to
+					<code>StreamPolicyMode.Disabled</code> if an out-of-range mode byte is received.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="stream-policy-message-base-caption" class="table-wrapper">
+					<table>
+						<caption id="stream-policy-message-base-caption">StreamPolicyMessageBase members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Access</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>byte Mode { get; set; }</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Active server <code>StreamPolicyMode</code> byte.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string AllowedDomains { get; set; }</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Comma-separated domain allowlist.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string BlockedDomains { get; set; }</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Comma-separated domain denylist.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>StreamPolicyMessageBase()</code> / <code>StreamPolicyMessageBase(StreamPolicyMode mode, string allowedDomains, string blockedDomains)</code></td>
+								<td data-label="Access">protected</td>
+								<td data-label="Behaviour">Parameterless constructor for deserialisation and typed policy constructor.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Serialize(RocketBinaryWriter writer)</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Writes <code>Mode</code>, <code>AllowedDomains</code>, and <code>BlockedDomains</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Deserialize(RocketBinaryReader reader)</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Reads <code>Mode</code>, <code>AllowedDomains</code>, and <code>BlockedDomains</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Process(long clientId)</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Ignored on the server; on remote clients clamps unknown mode bytes to <code>StreamPolicyMode.Disabled</code> and calls <code>ApplyServerPolicy</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void ApplyServerPolicy(StreamPolicyMode mode, string allowedDomains, string blockedDomains)</code></td>
+								<td data-label="Access">protected abstract</td>
+								<td data-label="Behaviour">Forwards the sanitised server policy to the subsystem's <code>ServerPolicyConfig</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="thing-byte-sync-message">
+				<h2 id="thing-byte-sync-message"><code>ThingByteSyncMessage</code></h2>
+				<p class="decl">public abstract class ThingByteSyncMessage : INetworkMessage &middot; Stationeers.ModKit.Networking &middot; src/Networking/ThingByteSyncMessage.cs</p>
+				<p>
+					Shared base for <code>INetworkMessage</code> types that synchronise a single sanitised
+					<code>byte</code> property keyed by a <code>Thing</code>'s <code>ReferenceId</code>, automatically
+					relaying the sanitised value to all other connected peers when processed on the server. Pairs with
+					<a href="./storage-io.html#thing-byte-setting-store"><code>ThingByteSettingStore&lt;T&gt;</code></a>.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="thing-byte-sync-message-caption" class="table-wrapper">
+					<table>
+						<caption id="thing-byte-sync-message-caption">ThingByteSyncMessage members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Access</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>long ReferenceId { get; set; }</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Reference ID of the target <code>Thing</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>byte RawValue { get; set; }</code></td>
+								<td data-label="Access">protected abstract</td>
+								<td data-label="Behaviour">Raw byte payload written to and read from the network stream.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Serialize(RocketBinaryWriter writer)</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Writes <code>ReferenceId</code> and <code>RawValue</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Deserialize(RocketBinaryReader reader)</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Reads <code>ReferenceId</code> and <code>RawValue</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Process(long clientId)</code></td>
+								<td data-label="Access">public</td>
+								<td data-label="Behaviour">Calls <code>ApplyAndSanitize(ReferenceId, RawValue)</code>; on the server relays <code>CreateRelayMessage(ReferenceId, sanitised).SendAll(clientId)</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>byte ApplyAndSanitize(long referenceId, byte rawValue)</code></td>
+								<td data-label="Access">protected abstract</td>
+								<td data-label="Behaviour">Sanitises and applies <code>rawValue</code> locally (or stores it if not yet spawned), returning the sanitised byte for relay.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>INetworkMessage CreateRelayMessage(long referenceId, byte sanitizedValue)</code></td>
+								<td data-label="Access">protected abstract</td>
+								<td data-label="Behaviour">Creates a fresh relay message carrying <code>sanitizedValue</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="held-item-validation">
+				<h2 id="held-item-validation"><code>HeldItemValidation</code></h2>
+				<p class="decl">public static class HeldItemValidation &middot; Stationeers.ModKit.Networking &middot; src/Networking/HeldItemValidation.cs</p>
+				<p>
+					Server-side authority, range, held-prefab, and vector sanitisation helpers for client-to-server
+					handheld item and weapon action messages.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="held-item-validation-caption" class="table-wrapper">
+					<table>
+						<caption id="held-item-validation-caption">HeldItemValidation public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>bool TryResolveAliveSender(long clientId, out Human sender)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Resolves <code>Client.Find(clientId)?.RegisteredHuman</code> and returns <code>true</code> only when alive and not dead.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryValidateAim(long clientId, DynamicThing item, Vector3 origin, Vector3 direction, Vector3 fallbackOrigin, out Vector3 validatedOrigin, out Vector3 validatedDir, float maxOriginOffsetMeters = 4f)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Verifies that <code>clientId</code> controls an alive <code>Human</code> holding <code>item</code> (<code>item.RootParentHuman == sender</code>), checks that <code>direction</code> is finite and non-zero (outputting normalised <code>validatedDir</code>), and substitutes <code>fallbackOrigin</code> if <code>origin</code> is non-finite or more than <code>maxOriginOffsetMeters</code> from the sender.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsFinite(Vector3 v)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> when all three vector components are neither <code>NaN</code> nor infinite.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryValidateSenderInRange(long clientId, Vector3 targetPosition, float maxDistanceMeters, out Human sender)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> when <code>clientId</code> resolves to an alive, non-dead <code>Human</code> within <code>maxDistanceMeters</code> of <code>targetPosition</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsHoldingPrefab(Human human, string prefabName)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> if <code>human</code> is alive and holding a live item whose <code>PrefabName</code> matches <code>prefabName</code> (ordinal) in either <code>LeftHandSlot</code> or <code>RightHandSlot</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</section>
 		</div>
 	</main>

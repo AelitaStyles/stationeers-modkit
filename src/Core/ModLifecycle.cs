@@ -137,7 +137,7 @@ public sealed partial class ModLifecycle {
 	}
 
 	/// <summary>
-	/// Invokes all before-stationpedia-initialize callbacks in registration order, forwarding any exceptions to <paramref name="onError"/>.
+	/// Invokes all <c>Stationpedia.Initialize</c> prefix callbacks in registration order, forwarding any exceptions to <paramref name="onError"/>.
 	/// </summary>
 	public void RunBeforeStationpediaInitialize(Action<Exception> onError = null) {
 		InvokeForward(_beforeStationpediaInitializeCallbacks, onError);

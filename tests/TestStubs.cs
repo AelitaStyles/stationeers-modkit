@@ -64,6 +64,11 @@ namespace UnityEngine {
 		public static Camera main { get; set; }
 		public Transform transform { get; set; } = new();
 	}
+
+	public sealed class WaitForSecondsRealtime {
+		public float WaitTime { get; }
+		public WaitForSecondsRealtime(float time) => WaitTime = time;
+	}
 }
 
 namespace Assets.Scripts {
@@ -86,6 +91,7 @@ namespace Assets.Scripts {
 
 	public static class GameManager {
 		public static bool IsBatchMode { get; set; }
+		public static bool RunSimulation { get; set; }
 	}
 
 	public static class KeyManager {
@@ -104,6 +110,19 @@ namespace Assets.Scripts {
 )]
 public struct PassiveTooltip {
 	public string Extended { get; set; }
+}
+
+[SuppressMessage(
+	"Major Code Smell",
+	"S3903:Types should be defined in named namespaces",
+	Justification = "Matches Stationeers' global-namespace OnServer helper in standalone unit tests."
+)]
+public static class OnServer {
+	public static void Interact(Assets.Scripts.Objects.Interactable interactable, int state) {
+		if (interactable != null) {
+			interactable.State = state;
+		}
+	}
 }
 
 namespace Assets.Scripts.UI {
@@ -164,6 +183,7 @@ namespace Assets.Scripts.Objects {
 	public class Thing : UnityEngine.Object {
 		private static readonly ConcurrentDictionary<long, Thing> Registry = new();
 
+		public long ReferenceId { get; set; }
 		public bool BeingDestroyed { get; set; }
 		public bool IsOccluded { get; set; }
 		public UnityEngine.Transform transform { get; set; } = new();
@@ -178,6 +198,7 @@ namespace Assets.Scripts.Objects {
 		}
 
 		public sealed class DelayedActionInstance {
+			public float Duration { get; set; }
 			public string ActionMessage { get; set; }
 			public bool IsDisabled { get; set; }
 			public bool Failed { get; private set; }
@@ -213,6 +234,13 @@ namespace Assets.Scripts.Objects {
 	}
 
 	/// <summary>
+	/// Minimal Stationeers Interactable stub for InteractionHelper tests.
+	/// </summary>
+	public sealed class Interactable {
+		public int State { get; set; }
+	}
+
+	/// <summary>
 	/// Minimal Stationeers InteractableState stub for ThingStatePersistence tests.
 	/// </summary>
 	public sealed class InteractableState {
@@ -228,7 +256,57 @@ namespace Assets.Scripts.Objects {
 	}
 }
 
+namespace Assets.Scripts.Objects.Electrical {
+	/// <summary>
+	/// Minimal Stationeers SimpleFabricatorBase stub for FabricatorFirmwareTracker tests.
+	/// </summary>
+	public class SimpleFabricatorBase : Assets.Scripts.Objects.Thing {
+		public bool isActiveAndEnabled { get; set; } = true;
+		public bool NeedsValidate { get; set; }
+		public int RefreshCount { get; private set; }
+		public bool ThrowOnStartCoroutine { get; set; }
+		public System.Collections.IEnumerator LastCoroutine { get; private set; }
+
+		public void RefreshDynamicThings() => RefreshCount++;
+
+		public void StartCoroutine(System.Collections.IEnumerator routine) {
+			if (ThrowOnStartCoroutine) {
+				throw new InvalidOperationException("Simulated inactive GameObject coroutine rejection.");
+			}
+			LastCoroutine = routine;
+		}
+	}
+}
+
+namespace Assets.Scripts.Serialization {
+	public sealed class WorldDirectoryStub {
+		public string DirectoryName { get; set; }
+	}
+
+	public sealed class WorldSaveStub {
+		public WorldDirectoryStub World { get; set; }
+	}
+
+	public sealed class XmlSaveLoad {
+		public static XmlSaveLoad Instance { get; set; }
+		public WorldSaveStub CurrentWorldSave { get; set; }
+	}
+}
+
 namespace Assets.Scripts.Networking {
+	public static class NetworkManager {
+		public static bool IsClient { get; set; }
+		public static bool IsServer { get; set; }
+	}
+
+	public static class NetworkClient {
+		public static void Interact(Assets.Scripts.Objects.Interactable interactable, int state) {
+			if (interactable != null) {
+				interactable.State = state;
+			}
+		}
+	}
+
 	/// <summary>
 	/// Minimal RocketBinaryWriter stub backed by a MemoryStream for BinaryIoHelper tests.
 	/// </summary>
@@ -243,6 +321,7 @@ namespace Assets.Scripts.Networking {
 		public void WriteInt32(int value) => _writer.Write(value);
 		public void WriteInt64(long value) => _writer.Write(value);
 		public void WriteByte(byte value) => _writer.Write(value);
+		public void WriteString(string value) => _writer.Write(value ?? string.Empty);
 		public byte[] ToArray() => _stream.ToArray();
 		public void Dispose() => _writer.Dispose();
 	}
@@ -260,6 +339,7 @@ namespace Assets.Scripts.Networking {
 		public int ReadInt32() => _reader.ReadInt32();
 		public long ReadInt64() => _reader.ReadInt64();
 		public byte ReadByte() => _reader.ReadByte();
+		public string ReadString() => _reader.ReadString();
 		public void Dispose() => _reader.Dispose();
 	}
 }

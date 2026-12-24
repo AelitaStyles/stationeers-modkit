@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Aelita Styles
 // SPDX-License-Identifier: MIT
 
+using Assets.Scripts;
 using Assets.Scripts.Networking;
 using LaunchPadBooster.Networking;
 
@@ -32,5 +33,21 @@ public static class NetworkMessageExtensions {
 		} else {
 			message.SendToHost();
 		}
+	}
+
+	/// <summary>
+	/// Resolves <paramref name="clientId"/> and sends <paramref name="message"/> directly to that client
+	/// when running on the server. Returns <c>false</c> if the client is not found.
+	/// </summary>
+	public static bool SendToClientId(this INetworkMessage message, long clientId) {
+		if (message == null || !NetworkManager.IsServer) {
+			return false;
+		}
+		Client target = Client.Find(clientId);
+		if (target == null) {
+			return false;
+		}
+		message.SendToClient(target);
+		return true;
 	}
 }

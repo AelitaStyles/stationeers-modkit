@@ -17,8 +17,10 @@
 			<nav class="primary-nav" aria-label="Primary">
 				<ul>
 					<li><a href="./index.html">Overview</a></li>
-					<li><a href="./lifecycle.html" aria-current="page">Lifecycle &amp; Lifetime</a></li>
+					<li><a href="./lifecycle.html" aria-current="page">Lifecycle</a></li>
 					<li><a href="./utilities.html">Core Utilities</a></li>
+					<li><a href="./storage-io.html">Storage &amp; I/O</a></li>
+					<li><a href="./audio-security.html">Audio &amp; Security</a></li>
 					<li><a href="./compat-networking.html">Compat &amp; Networking</a></li>
 				</ul>
 			</nav>
@@ -58,16 +60,17 @@
 
 			<section aria-labelledby="mod-lifecycle">
 				<h2 id="mod-lifecycle"><code>ModLifecycle</code></h2>
-				<p class="decl">public sealed class ModLifecycle &middot; Stationeers.ModKit &middot; src/Core/ModLifecycle.cs, ModLifecycle.Harmony.cs</p>
+				<p class="decl">public sealed partial class ModLifecycle &middot; Stationeers.ModKit &middot; src/Core/ModLifecycle.cs, ModLifecycle.Harmony.cs</p>
 				<p>
-					Per-mod callback registry for <code>WorldManager.ClearWorld</code>, <code>Prefab.Clear</code>,
-					<code>Prefab.OnPrefabsLoaded</code>, <code>WorldManager.BeforeLoadDataFiles</code> /
-					<code>AfterLoadDataFiles</code>, <code>InputPrefabs.PopulateList</code>,
-					<code>Stationpedia.Initialize</code>, and plugin <code>OnDestroy</code>.
+					Per-mod callback registry covering seven Harmony hooks (<code>WorldManager.ClearWorld</code>,
+					<code>Prefab.Clear</code>, <code>WorldManager.BeforeLoadDataFiles</code>,
+					<code>WorldManager.AfterLoadDataFiles</code>, <code>InputPrefabs.PopulateList</code> prefix and
+					postfix, and <code>Stationpedia.Initialize</code>), the <code>Prefab.OnPrefabsLoaded</code> event,
+					and plugin <code>OnDestroy</code> shutdown.
 				</p>
 				<ul>
 					<li>Ignores <code>null</code> and duplicate registrations.</li>
-					<li>Each <code>Run*</code> snapshots its list (<code>ToArray()</code>) before invoking; mutating or calling <code>Clear()</code> inside a callback is safe.</li>
+					<li>Each <code>Run*</code> snapshots its list (<code>ToArray()</code>) under lock before invoking; mutating or calling <code>Clear()</code> inside a callback is safe.</li>
 					<li>Each callback runs in its own <code>try</code>/<code>catch</code>; exceptions pass to <code>onError</code> without stopping remaining callbacks.</li>
 					<li>Forward hooks run FIFO; <code>RunShutdown</code> runs LIFO.</li>
 				</ul>
@@ -75,8 +78,9 @@
 				<div class="callout callout-info">
 					<span class="callout-title">One instance per mod</span>
 					<p>
-						Instance class, not a global static registry. Keep one
-						<code>internal static readonly ModLifecycle Lifecycle = new();</code> per plugin.
+						<code>ModLifecycle</code> is an instance class rather than a global static registry, so independent
+						mods never collide. Keep one <code>internal static readonly ModLifecycle Lifecycle = new();</code>
+						per plugin.
 					</p>
 				</div>
 
@@ -184,21 +188,19 @@
 							<tr>
 								<td data-label="Method"><code>void Patch(Harmony harmony, Action&lt;Exception&gt; onError = null)</code></td>
 								<td data-label="Order">-</td>
-								<td data-label="Behaviour">Throws <code>ArgumentNullException</code> if <code>harmony</code> is <code>null</code>. Patches <code>WorldManager.ClearWorld</code>, <code>Prefab.Clear</code>, <code>WorldManager.BeforeLoadDataFiles</code>, <code>WorldManager.AfterLoadDataFiles</code>, <code>InputPrefabs.PopulateList</code> (prefix and postfix), and <code>Stationpedia.Initialize</code>, and subscribes to <code>Prefab.OnPrefabsLoaded</code>.</td>
+								<td data-label="Behaviour">Throws <code>ArgumentNullException</code> if <code>harmony</code> is <code>null</code>. Patches all seven Harmony hooks (<code>WorldManager.ClearWorld</code>, <code>Prefab.Clear</code>, <code>WorldManager.BeforeLoadDataFiles</code>, <code>WorldManager.AfterLoadDataFiles</code>, <code>InputPrefabs.PopulateList</code> prefix and postfix, and <code>Stationpedia.Initialize</code>) and subscribes to <code>Prefab.OnPrefabsLoaded</code> via reflection (avoiding <code>Krafs.Publicizer</code> <code>CS0229</code> ambiguity). Calling again updates <code>onError</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Method"><code>void Clear()</code></td>
 								<td data-label="Order">-</td>
-								<td data-label="Behaviour">Clears all callbacks and detaches from Harmony dispatch (unpatching Harmony and unsubscribing from <code>Prefab.OnPrefabsLoaded</code> when no instances remain bound).</td>
+								<td data-label="Behaviour">Clears all callbacks and detaches this instance from Harmony dispatch, unpatching the applied Harmony hooks and unsubscribing from <code>Prefab.OnPrefabsLoaded</code> once no instances remain bound.</td>
 							</tr>
 						</tbody>
 					</table>
 				</div>
 
 				<h3 id="mod-lifecycle-example">Wiring example</h3>
-				<pre><code class="language-csharp">using Assets.Scripts;
-using Assets.Scripts.Objects;
-using BepInEx;
+				<pre><code class="language-csharp">using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
 using Stationeers.ModKit;
@@ -219,7 +221,8 @@ public sealed class MyModPlugin : BaseUnityPlugin {
 		Lifecycle.OnClearWorld(SessionTracker.Reset);
 		Lifecycle.OnClearWorld(HudController.HideAndReset);
 
-		// Static prefab, sprite, and material caches (FIFO).
+		// Prefab registration and cache resets (FIFO).
+		Lifecycle.OnPrefabsLoaded(CustomPrefabFactory.RegisterAll);
 		Lifecycle.OnClearPrefabs(CustomPrefabFactory.ResetCaches);
 
 		// Plugin shutdown (LIFO: RenderTexturePool.DisposeAll runs first, then UnpatchSelf).
@@ -228,36 +231,23 @@ public sealed class MyModPlugin : BaseUnityPlugin {
 
 		_harmony = new Harmony("uk.example.mymod");
 		_harmony.PatchAll();
+		Lifecycle.Patch(_harmony, ex =&gt; Log.LogError($"Lifecycle error: {ex}"));
 	}
 
 	private void OnDestroy() {
 		Lifecycle.RunShutdown(ex =&gt; Log.LogError($"Shutdown error: {ex}"));
 		Lifecycle.Clear();
 	}
-}
-
-[HarmonyPatch]
-internal static class WorldAndPrefabPatches {
-	[HarmonyPostfix]
-	[HarmonyPatch(typeof(WorldManager), nameof(WorldManager.ClearWorld))]
-	private static void ClearWorldPostfix() {
-		MyModPlugin.Lifecycle.RunClearWorld(ex =&gt; MyModPlugin.Log.LogError($"ClearWorld error: {ex}"));
-	}
-
-	[HarmonyPostfix]
-	[HarmonyPatch(typeof(Prefab), nameof(Prefab.Clear))]
-	private static void ClearPrefabsPostfix() {
-		MyModPlugin.Lifecycle.RunClearPrefabs(ex =&gt; MyModPlugin.Log.LogError($"ClearPrefabs error: {ex}"));
-	}
 }</code></pre>
 			</section>
 
 			<section aria-labelledby="thing-lifetime">
 				<h2 id="thing-lifetime"><code>ThingLifetime</code></h2>
-				<p class="decl">public static class ThingLifetime &middot; Stationeers.ModKit &middot; src/Core/ThingLifetime.cs, ThingLifetime.Pure.cs</p>
+				<p class="decl">public static partial class ThingLifetime &middot; Stationeers.ModKit &middot; src/Core/ThingLifetime.cs, ThingLifetime.Pure.cs</p>
 				<p>
-					Alive guards for <code>Thing</code> and <code>UnityEngine.Object</code>, float sanitisation, and
-					UTC ISO-8601 build timestamp parsing.
+					Alive guards for <code>Thing</code> and <code>UnityEngine.Object</code>, camera visibility culling,
+					float sanitisation, and UTC ISO-8601 build timestamp parsing. Pure C# helpers live in
+					<code>ThingLifetime.Pure.cs</code> so unit test projects can link them without Unity references.
 				</p>
 
 				<div tabindex="0" role="region" aria-labelledby="thing-lifetime-api-caption" class="table-wrapper">
@@ -294,7 +284,7 @@ internal static class WorldAndPrefabPatches {
 							<tr>
 								<td data-label="Signature"><code>bool IsVisibleToCamera(this Thing thing, float maxDistance = 48f)</code></td>
 								<td data-label="Returns"><code>bool</code></td>
-								<td data-label="Behaviour"><code>true</code> if alive, unoccluded, within <code>maxDistance</code> metres of <code>Camera.main</code>, and roughly in front of the camera. <code>false</code> for <code>NaN</code> or negative <code>maxDistance</code>.</td>
+								<td data-label="Behaviour"><code>true</code> if alive, unoccluded, within <code>maxDistance</code> metres of <code>Camera.main</code>, and either within 3 metres or roughly in front of the camera. <code>false</code> for <code>NaN</code> or negative <code>maxDistance</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Signature"><code>float SanitizeFloat(float value, float fallback, float min, float max)</code></td>
@@ -371,7 +361,8 @@ if (builtUtc != DateTime.MinValue) {
 				<h2 id="singleton-host"><code>SingletonHost&lt;T&gt;</code></h2>
 				<p class="decl">public sealed class SingletonHost&lt;T&gt; where T : MonoBehaviour &middot; Stationeers.ModKit &middot; src/Core/SingletonHost.cs</p>
 				<p>
-					Lazy <code>MonoBehaviour</code> singleton on a <code>DontDestroyOnLoad</code> <code>GameObject</code>.
+					Lazy <code>MonoBehaviour</code> singleton hosted on a <code>DontDestroyOnLoad</code>
+					<code>GameObject</code>.
 				</p>
 				<div tabindex="0" role="region" aria-labelledby="singleton-host-caption" class="table-wrapper">
 					<table>
@@ -423,8 +414,10 @@ if (builtUtc != DateTime.MinValue) {
 				<h2 id="main-thread-flush-queue"><code>MainThreadFlushQueue&lt;TKey&gt;</code></h2>
 				<p class="decl">public sealed class MainThreadFlushQueue&lt;TKey&gt; &middot; Stationeers.ModKit &middot; src/Core/MainThreadFlushQueue.cs</p>
 				<p>
-					Thread-safe, deduplicated queue for marshalling off-thread simulation/IC10 updates onto the Unity
-					main thread with optional throttling.
+					Thread-safe, deduplicated queue for marshalling off-thread simulation or IC10 updates onto the
+					Unity main thread for multiplayer broadcasts or visual refreshes, with optional flush throttling.
+					Re-entrant <code>Clear()</code> or <code>Flush()</code> calls inside the handler are safe because
+					draining snapshots pending keys and tracks a clear generation counter.
 				</p>
 				<div tabindex="0" role="region" aria-labelledby="main-thread-flush-queue-caption" class="table-wrapper">
 					<table>

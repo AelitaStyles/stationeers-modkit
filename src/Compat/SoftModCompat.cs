@@ -17,14 +17,18 @@ public sealed class AssemblyProbe : IDisposable {
 	private readonly object _gate = new();
 	private int _dirty = 1;
 	private bool _subscribed;
+	private bool _disposed;
 
 	/// <summary>
 	/// Returns <c>true</c> if the probe has not yet run or a new assembly has loaded since the
 	/// previous probe, atomically clearing the dirty flag before returning.
 	/// </summary>
 	public bool ShouldProbe() {
+		if (Volatile.Read(ref _disposed)) {
+			return false;
+		}
 		EnsureSubscribed();
-		return Interlocked.Exchange(ref _dirty, 0) != 0;
+		return !Volatile.Read(ref _disposed) && Interlocked.Exchange(ref _dirty, 0) != 0;
 	}
 
 	/// <summary>
@@ -40,28 +44,44 @@ public sealed class AssemblyProbe : IDisposable {
 	/// Marks the probe dirty so the next call to <see cref="ShouldProbe"/> returns <c>true</c>.
 	/// </summary>
 	public void Reset() {
-		Volatile.Write(ref _dirty, 1);
+		if (!Volatile.Read(ref _disposed)) {
+			Volatile.Write(ref _dirty, 1);
+		}
 	}
 
 	/// <summary>
-	/// Unsubscribes from <see cref="AppDomain.AssemblyLoad"/> and resets dirty state.
+	/// Detaches the <see cref="AppDomain.AssemblyLoad"/> subscription without permanently disposing the probe,
+	/// allowing a subsequent <see cref="Reset"/> to re-arm it if needed.
 	/// </summary>
-	public void Dispose() {
+	internal void Unsubscribe() {
 		lock (_gate) {
 			if (_subscribed) {
 				AppDomain.CurrentDomain.AssemblyLoad -= OnAssemblyLoad;
 				Volatile.Write(ref _subscribed, false);
 			}
 		}
-		Volatile.Write(ref _dirty, 1);
+	}
+
+	/// <summary>
+	/// Unsubscribes from <see cref="AppDomain.AssemblyLoad"/> and permanently stops future probes.
+	/// </summary>
+	public void Dispose() {
+		lock (_gate) {
+			Volatile.Write(ref _disposed, true);
+			if (_subscribed) {
+				AppDomain.CurrentDomain.AssemblyLoad -= OnAssemblyLoad;
+				Volatile.Write(ref _subscribed, false);
+			}
+		}
+		Volatile.Write(ref _dirty, 0);
 	}
 
 	private void EnsureSubscribed() {
-		if (Volatile.Read(ref _subscribed)) {
+		if (Volatile.Read(ref _subscribed) || Volatile.Read(ref _disposed)) {
 			return;
 		}
 		lock (_gate) {
-			if (_subscribed) {
+			if (_subscribed || _disposed) {
 				return;
 			}
 			AppDomain.CurrentDomain.AssemblyLoad += OnAssemblyLoad;
@@ -108,6 +128,7 @@ public sealed class SoftTypeProbe : IDisposable {
 					&& _assemblyProbe.ShouldProbe()
 					&& SoftModCompat.TryFindType(_fullTypeName, out Type found)) {
 					Volatile.Write(ref _resolvedType, found);
+					_assemblyProbe.Unsubscribe();
 				}
 				return _resolvedType;
 			}

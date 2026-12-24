@@ -14,11 +14,12 @@ namespace Stationeers.ModKit;
 public sealed partial class ModLifecycle {
 	private static readonly object PatchGate = new();
 	private static readonly List<PatchBinding> PatchedLifecycles = new();
-	private static readonly List<AppliedPostfix> AppliedPostfixes = new();
+	private static readonly List<AppliedPatch> AppliedPatches = new();
 	private static Harmony _patchedHarmony;
 	private static bool _prefabsLoadedSubscribed;
 	private static readonly Action PrefabsLoadedHandler = OnPrefabsLoadedEvent;
 
+	/// <summary>Associates a registered <see cref="ModLifecycle"/> instance with its error callback.</summary>
 	private readonly struct PatchBinding {
 		public readonly ModLifecycle Lifecycle;
 		public readonly Action<Exception> OnError;
@@ -29,20 +30,22 @@ public sealed partial class ModLifecycle {
 		}
 	}
 
-	private readonly struct AppliedPostfix {
+	/// <summary>Records an applied Harmony hook so it can be unpatched individually on detach.</summary>
+	private readonly struct AppliedPatch {
 		public readonly MethodInfo Target;
-		public readonly MethodInfo Postfix;
+		public readonly MethodInfo PatchMethod;
 
-		public AppliedPostfix(MethodInfo target, MethodInfo postfix) {
+		public AppliedPatch(MethodInfo target, MethodInfo patchMethod) {
 			Target = target;
-			Postfix = postfix;
+			PatchMethod = patchMethod;
 		}
 	}
 
 	/// <summary>
 	/// Wires <see cref="WorldManager.ClearWorld"/>, <see cref="Prefab.Clear"/>,
-	/// <see cref="WorldManager.AfterLoadDataFiles"/>, and <see cref="Prefab.OnPrefabsLoaded"/>
-	/// to dispatch lifecycle callbacks on this instance.
+	/// <see cref="WorldManager.BeforeLoadDataFiles"/>, <see cref="WorldManager.AfterLoadDataFiles"/>,
+	/// <see cref="InputPrefabs.PopulateList"/>, <see cref="Stationpedia.Initialize"/>, and
+	/// <see cref="Prefab.OnPrefabsLoaded"/> to dispatch lifecycle callbacks on this instance.
 	/// </summary>
 	public void Patch(Harmony harmony, Action<Exception> onError = null) {
 		if (harmony == null) {
@@ -87,7 +90,7 @@ public sealed partial class ModLifecycle {
 			ApplyPatch(harmony, typeof(InputPrefabs), nameof(InputPrefabs.PopulateList), nameof(InputPrefabsPopulatedPostfix), isPrefix: false, onError);
 			ApplyPatch(harmony, typeof(Stationpedia), nameof(Stationpedia.Initialize), nameof(BeforeStationpediaInitializePrefix), isPrefix: true, onError);
 		} finally {
-			if (AppliedPostfixes.Count > 0) {
+			if (AppliedPatches.Count > 0) {
 				_patchedHarmony = harmony;
 			}
 		}
@@ -98,6 +101,7 @@ public sealed partial class ModLifecycle {
 			return;
 		}
 		try {
+			// Use reflection because Krafs.Publicizer exposes both the event and backing field (CS0229).
 			EventInfo evt = typeof(Prefab).GetEvent("OnPrefabsLoaded");
 			if (evt != null) {
 				evt.AddEventHandler(null, PrefabsLoadedHandler);
@@ -141,14 +145,14 @@ public sealed partial class ModLifecycle {
 		if (_patchedHarmony == null) {
 			return;
 		}
-		for (int i = 0; i < AppliedPostfixes.Count; i++) {
+		for (int i = 0; i < AppliedPatches.Count; i++) {
 			try {
-				_patchedHarmony.Unpatch(AppliedPostfixes[i].Target, AppliedPostfixes[i].Postfix);
+				_patchedHarmony.Unpatch(AppliedPatches[i].Target, AppliedPatches[i].PatchMethod);
 			} catch {
 				// Ignore if the caller already called Harmony.UnpatchSelf().
 			}
 		}
-		AppliedPostfixes.Clear();
+		AppliedPatches.Clear();
 		_patchedHarmony = null;
 	}
 
@@ -172,7 +176,7 @@ public sealed partial class ModLifecycle {
 			} else {
 				harmony.Patch(target, postfix: hm);
 			}
-			AppliedPostfixes.Add(new AppliedPostfix(target, patchMethod));
+			AppliedPatches.Add(new AppliedPatch(target, patchMethod));
 		} catch (Exception ex) {
 			onError?.Invoke(ex);
 		}

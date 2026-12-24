@@ -5,7 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="color-scheme" content="light dark">
 	<title>Overview | Stationeers Mod Kit</title>
-	<meta name="description" content="Source-only MSBuild package (net48) for Stationeers BepInEx and StationeersLaunchPad mods: lifecycle hooks, Thing lifetime guards, persistence, binary I/O, formatting, soft mod compat, and LaunchPadBooster peer dispatch.">
+	<meta name="description" content="Source-only MSBuild package (net48) for Stationeers BepInEx and StationeersLaunchPad mods: lifecycle hooks, Thing lifetime guards, gameplay utilities, state stores, sidecar storage, binary I/O, audio acoustics, URL/access policy, soft mod compat, and LaunchPadBooster networking helpers.">
 	<link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -17,8 +17,10 @@
 			<nav class="primary-nav" aria-label="Primary">
 				<ul>
 					<li><a href="./index.html" aria-current="page">Overview</a></li>
-					<li><a href="./lifecycle.html">Lifecycle &amp; Lifetime</a></li>
+					<li><a href="./lifecycle.html">Lifecycle</a></li>
 					<li><a href="./utilities.html">Core Utilities</a></li>
+					<li><a href="./storage-io.html">Storage &amp; I/O</a></li>
+					<li><a href="./audio-security.html">Audio &amp; Security</a></li>
 					<li><a href="./compat-networking.html">Compat &amp; Networking</a></li>
 				</ul>
 			</nav>
@@ -49,7 +51,7 @@
 				<h2 id="modules">Modules</h2>
 				<div tabindex="0" role="region" aria-labelledby="modules-table-caption" class="table-wrapper">
 					<table>
-						<caption id="modules-table-caption">Types in Stationeers.ModKit and MSBuild inclusion rules</caption>
+						<caption id="modules-table-caption">Public types in Stationeers Mod Kit and MSBuild inclusion rules</caption>
 						<thead>
 							<tr>
 								<th scope="col">Type</th>
@@ -92,14 +94,50 @@
 							<tr>
 								<td data-label="Type"><code><a href="./utilities.html#interaction-helper">IScrollCycleItem</a></code> &amp; <code><a href="./utilities.html#interaction-helper">InteractionHelper</a></code></td>
 								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose">Held-item scroll cycling, passive tooltip appending, plain-string <code>DelayedActionFailure</code>, and recursive <code>FindInSlotTree&lt;T&gt;</code>.</td>
+								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
+								<td data-label="Purpose">Host/client interactable dispatch, held-item scroll cycling, passive tooltip appending, plain-string <code>DelayedActionFailure</code>, and recursive <code>FindInSlotTree&lt;T&gt;</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./utilities.html#attack-interaction-helper">AttackInteractionHelper</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
+								<td data-label="Purpose"><code>Attack</code> position and back-side geometry checks, local-attacker detection, stackable consumption, and paint swatch lookups.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./utilities.html#door-control-helper">DoorControlHelper</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
+								<td data-label="Purpose">Server-authoritative idempotent <code>Door</code> open/lock syncing and teardown-safe unlocking by reference ID.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./utilities.html#inventory-traversal">InventoryTraversal</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
+								<td data-label="Purpose">Cycle-safe recursive inventory slot tree queries (<code>Any</code> and <code>Collect</code>) across hands, clothing, and nested containers.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./utilities.html#logic-screw-helper">LogicScrewHelper</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
+								<td data-label="Purpose">Screwdriver-terminal device cycling, cable-network device collection, candidate wrapping, and vanilla tooltip hints for custom <code>LogicUnitBase</code> devices.</td>
 							</tr>
 							<tr>
 								<td data-label="Type"><code><a href="./utilities.html#circuit-holder-helper">CircuitHolderHelper</a></code></td>
 								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>)</td>
+								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
 								<td data-label="Purpose">Off-thread-safe <code>GetChip</code> / <code>TryGetChip</code> for seated <code>ProgrammableChip</code> lookup on <code>ICircuitHolder</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./utilities.html#fabricator-firmware-tracker">FabricatorFirmwareTracker&lt;TFabricator&gt;</a></code> &amp; <code><a href="./utilities.html#diegetic-firmware-bridge">DiegeticFirmwareUploadBridge</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
+								<td data-label="Purpose">Per-fabricator firmware unlock state, timed flash sequences with optional Delightful Diegetics monitor overlays, save persistence, and MP join snapshots.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./utilities.html#synthetic-comms-contact-helper">SyntheticCommsContactHelper</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
+								<td data-label="Purpose"><code>ContactSlot</code> cloning, <code>SatelliteDish</code> post-load forward vector sync, and save/join detach-and-restore helpers for synthetic <code>TraderContact</code> entries.</td>
 							</tr>
 							<tr>
 								<td data-label="Type"><code><a href="./utilities.html#config-helper">ConfigHelper</a></code></td>
@@ -108,28 +146,10 @@
 								<td data-label="Purpose">Null-safe <code>Read&lt;T&gt;</code> for BepInEx <code>ConfigEntry&lt;T&gt;</code> with fallback.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#core-utilities">LogicValueHelper</a></code></td>
+								<td data-label="Type"><code><a href="./utilities.html#logic-payload-hash">LogicValueHelper</a></code>, <code><a href="./utilities.html#logic-payload-hash">PayloadEncoding</a></code> &amp; <code><a href="./utilities.html#logic-payload-hash">StationeersHash</a></code></td>
 								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose">IC10 <code>double</code>-to-<code>int</code> rounding and clamping (<code>ClampToInt</code>, ranged overloads, <code>NaN</code> guards).</td>
-							</tr>
-							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#core-utilities">PayloadEncoding</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose">UTF-8 Base64 <code>Encode</code>, <code>Decode</code>, and <code>TryDecode</code> for delimiter-separated payloads.</td>
-							</tr>
-							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#thing-state-persistence">ThingStatePersistence</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose">Prefixed metadata and XML state (<code>WriteXml&lt;T&gt;</code> / <code>TryReadXml&lt;T&gt;</code>) stored in <code>ThingSaveData.States</code>.</td>
-							</tr>
-							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#binary-io-helper">BinaryIoHelper</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose">Length-prefixed, max-bounded <code>WriteByteArray</code> / <code>ReadByteArray</code> and count-prefixed <code>WriteIdBytePairs&lt;T&gt;</code> / <code>ReadIdBytePairs</code> for <code>RocketBinaryWriter</code> / <code>RocketBinaryReader</code>.</td>
+								<td data-label="Included">Always (<code>src/Core/</code>, <code>src/Gameplay/</code>, <code>src/Storage/</code>)</td>
+								<td data-label="Purpose">IC10 <code>double</code>-to-<code>int</code> clamping, UTF-8 Base64 payload encoding, and pure C# CRC32 matching Stationeers <code>HASH("...")</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Type"><code><a href="./utilities.html#formatting-helpers">UnitFormatting</a></code> &amp; <code><a href="./utilities.html#formatting-helpers">KeyLabelFormatter</a></code></td>
@@ -138,28 +158,88 @@
 								<td data-label="Purpose">Metric power, pressure, temperature, distance, logic, duration, and percentage formatters; compact <code>KeyCode</code> labels and key-held checks.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./compat-networking.html#assembly-probe">AssemblyProbe</a></code></td>
+								<td data-label="Type"><code><a href="./storage-io.html#thing-state-persistence">ThingStatePersistence</a></code></td>
 								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Compat/</code>)</td>
-								<td data-label="Purpose"><code>AppDomain.AssemblyLoad</code> dirty flag for zero-allocation re-probing when non-dynamic assemblies load later.</td>
+								<td data-label="Included">Always (<code>src/Storage/</code>)</td>
+								<td data-label="Purpose">Prefixed string and Base64 XML state (<code>WriteXml&lt;T&gt;</code> / <code>TryReadXml&lt;T&gt;</code>) embedded in <code>ThingSaveData.States</code>.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./compat-networking.html#soft-type-probe">SoftTypeProbe</a></code></td>
+								<td data-label="Type"><code><a href="./storage-io.html#thing-state-store">ThingStateStore&lt;T&gt;</a></code> &amp; <code><a href="./storage-io.html#thing-byte-setting-store">ThingByteSettingStore&lt;T&gt;</a></code></td>
 								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Compat/</code>)</td>
-								<td data-label="Purpose">Cached soft-reflection <code>Type</code> resolver and presence check for one optional external type.</td>
+								<td data-label="Included">Always (<code>src/Storage/</code>)</td>
+								<td data-label="Purpose">Thread-safe per-<code>Thing</code> state stores (string-encoded or byte-packed) with save persistence and multiplayer join snapshots.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./compat-networking.html#soft-mod-compat">SoftModCompat</a></code></td>
+								<td data-label="Type"><code><a href="./storage-io.html#world-sidecar-storage">WorldSidecarStorage</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Storage/</code>)</td>
+								<td data-label="Purpose">Sidecar save directory resolution beside <code>world.xml</code>, atomic UTF-8 file writes, and Save As file preservation.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./storage-io.html#binary-io-helper">BinaryIoHelper</a></code> &amp; <code><a href="./storage-io.html#network-chunk-buffer">NetworkChunkBuffer</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Storage/</code>)</td>
+								<td data-label="Purpose">Bounded byte-array, string-array, and ID-pair binary stream helpers plus fixed-size string chunk splitting and TTL-evicting reassembly.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./storage-io.html#native-dll-loader">NativeDllLoader</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Storage/</code>)</td>
+								<td data-label="Purpose">Atomic extraction and dependency-ordered Win32 <code>LoadLibraryW</code> loading for embedded x64 native DLLs (raw or gzip-compressed).</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./audio-security.html#public-url-validator">PublicUrlValidator</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Security/</code>)</td>
+								<td data-label="Purpose">SSRF-safe HTTP/HTTPS URL validation, private/loopback/LAN IPv4 and IPv6 blocking, domain allow/denylists, and <code>.m3u</code>/<code>.pls</code> playlist extraction.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./audio-security.html#client-access-list">ClientAccessList</a></code> &amp; <code><a href="./audio-security.html#client-access-list">ClientAccessListXml</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Security/</code>)</td>
+								<td data-label="Purpose">XML-backed allow/deny lists matching Steam 64-bit IDs, exact IP addresses, and IPv4/IPv6 CIDR blocks.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./audio-security.html#server-policy-config">StreamPolicyMode</a></code> &amp; <code><a href="./audio-security.html#server-policy-config">ServerPolicyConfig</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Security/</code>)</td>
+								<td data-label="Purpose">BepInEx config binding, server-synced streaming policy overrides, paired whitelist/blacklist XML loading, and client IP parsing.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./audio-security.html#pcm-ring-buffer">PcmRingBuffer</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Audio/</code>)</td>
+								<td data-label="Purpose">Thread-safe circular float PCM buffer supporting independent voice cursors and sample-locked multi-speaker DSP mix blocks.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./audio-security.html#spatial-audio-helper">SpatialAudioHelper</a></code> &amp; <code><a href="./audio-security.html#speaker-acoustics-helper">SpeakerAcousticsHelper</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
+								<td data-label="Included">Always (<code>src/Audio/</code>)</td>
+								<td data-label="Purpose">Headless-safe 3D one-shot audio playback, Master mixer routing, atmospheric pressure attenuation, wall occlusion, and <code>PassiveSpeaker</code> emitter setup.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./compat-networking.html#assembly-probe">AssemblyProbe</a></code>, <code><a href="./compat-networking.html#soft-type-probe">SoftTypeProbe</a></code> &amp; <code><a href="./compat-networking.html#soft-mod-compat">SoftModCompat</a></code></td>
 								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
 								<td data-label="Included">Always (<code>src/Compat/</code>)</td>
-								<td data-label="Purpose">Exception-safe type lookup across non-dynamic assemblies (no HarmonyX warnings) and guarded runtime Harmony patching.</td>
+								<td data-label="Purpose"><code>AppDomain.AssemblyLoad</code> dirty-flag re-probing, auto-unsubscribing type resolution, exception-safe lookup across non-dynamic assemblies, and guarded Harmony patching.</td>
 							</tr>
 							<tr>
 								<td data-label="Type"><code><a href="./compat-networking.html#network-message-extensions">NetworkMessageExtensions</a></code></td>
 								<td data-label="Namespace"><code>Stationeers.ModKit.Networking</code></td>
 								<td data-label="Included">Unless <code>StationeersModKitNetworking=false</code></td>
-								<td data-label="Purpose"><code>SendToPeers</code> and <code>SendToPeersExcept</code> for <code>LaunchPadBooster.Networking.INetworkMessage</code> (server <code>SendAll</code>, client <code>SendToHost</code>).</td>
+								<td data-label="Purpose"><code>SendToPeers</code>, <code>SendToPeersExcept</code>, and <code>SendToClientId</code> dispatch helpers for <code>LaunchPadBooster.Networking.INetworkMessage</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./compat-networking.html#board-payload-message-base">BoardPayloadMessageBase&lt;TComponent&gt;</a></code> &amp; <code><a href="./compat-networking.html#stream-policy-message-base">StreamPolicyMessageBase</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit.Networking</code></td>
+								<td data-label="Included">Unless <code>StationeersModKitNetworking=false</code></td>
+								<td data-label="Purpose">Reusable base messages for length-bounded component payload sync and fail-closed server-to-client stream policy broadcast.</td>
+							</tr>
+							<tr>
+								<td data-label="Type"><code><a href="./compat-networking.html#thing-byte-sync-message">ThingByteSyncMessage</a></code> &amp; <code><a href="./compat-networking.html#held-item-validation">HeldItemValidation</a></code></td>
+								<td data-label="Namespace"><code>Stationeers.ModKit.Networking</code></td>
+								<td data-label="Included">Unless <code>StationeersModKitNetworking=false</code></td>
+								<td data-label="Purpose">Relaying single-byte per-<code>Thing</code> sync messages and server-side sender, range, held-prefab, and aim-vector validation.</td>
 							</tr>
 						</tbody>
 					</table>
@@ -169,7 +249,7 @@
 			<section aria-labelledby="installation">
 				<h2 id="installation">Installation</h2>
 				<p>
-					Clone <code>stationeers-modkit</code> beside your mod repo (or pass
+					Clone <code>stationeers-modkit</code> beside your mod repository (or pass
 					<code>-p:StationeersModKitDir=/path/to/stationeers-modkit</code>):
 				</p>
 				<pre><code class="language-plaintext">projects/
@@ -201,8 +281,9 @@
 
 				<h3>Opting out of networking helpers</h3>
 				<p>
-					<code>NetworkMessageExtensions</code> references <code>LaunchPadBooster.Networking</code>.
-					Set <code>StationeersModKitNetworking</code> to <code>false</code> <em>above</em> the
+					Types under <code>src/Networking/</code> reference <code>LaunchPadBooster.Networking</code>.
+					Client-only mods without a <code>LaunchPadBooster</code> reference can set
+					<code>StationeersModKitNetworking</code> to <code>false</code> <em>above</em> the
 					<code>&lt;Import&gt;</code> line (evaluated at import time):
 				</p>
 				<pre><code class="language-xml">&lt;PropertyGroup&gt;

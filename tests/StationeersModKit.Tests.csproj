@@ -18,17 +18,27 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<Compile Include="..\src\Core\ModLifecycle.cs" Link="Production\ModLifecycle.cs" />
-		<Compile Include="..\src\Core\ModLifecycle.Harmony.cs" Link="Production\ModLifecycle.Harmony.cs" />
-		<Compile Include="..\src\Core\MainThreadFlushQueue.cs" Link="Production\MainThreadFlushQueue.cs" />
-		<Compile Include="..\src\Core\ThingLifetime.cs" Link="Production\ThingLifetime.cs" />
-		<Compile Include="..\src\Core\ThingLifetime.Pure.cs" Link="Production\ThingLifetime.Pure.cs" />
-		<Compile Include="..\src\Core\ThingStatePersistence.cs" Link="Production\ThingStatePersistence.cs" />
-		<Compile Include="..\src\Core\BinaryIoHelper.cs" Link="Production\BinaryIoHelper.cs" />
-		<Compile Include="..\src\Core\InteractionHelper.cs" Link="Production\InteractionHelper.cs" />
-		<Compile Include="..\src\Core\LogicValueHelper.cs" Link="Production\LogicValueHelper.cs" />
-		<Compile Include="..\src\Core\PayloadEncoding.cs" Link="Production\PayloadEncoding.cs" />
-		<Compile Include="..\src\Core\UnitFormatting.cs" Link="Production\UnitFormatting.cs" />
-		<Compile Include="..\src\Compat\SoftModCompat.cs" Link="Production\SoftModCompat.cs" />
+		<Compile Include="../src/Audio/PcmRingBuffer.cs" Link="Production/Audio/PcmRingBuffer.cs" />
+		<Compile Include="../src/Compat/SoftModCompat.cs" Link="Production/Compat/SoftModCompat.cs" />
+		<Compile Include="../src/Core/MainThreadFlushQueue.cs" Link="Production/Core/MainThreadFlushQueue.cs" />
+		<Compile Include="../src/Core/ModLifecycle.cs" Link="Production/Core/ModLifecycle.cs" />
+		<Compile Include="../src/Core/ModLifecycle.Harmony.cs" Link="Production/Core/ModLifecycle.Harmony.cs" />
+		<Compile Include="../src/Core/StationeersHash.cs" Link="Production/Core/StationeersHash.cs" />
+		<Compile Include="../src/Core/ThingLifetime.cs" Link="Production/Core/ThingLifetime.cs" />
+		<Compile Include="../src/Core/ThingLifetime.Pure.cs" Link="Production/Core/ThingLifetime.Pure.cs" />
+		<Compile Include="../src/Core/UnitFormatting.cs" Link="Production/Core/UnitFormatting.cs" />
+		<Compile Include="../src/Gameplay/DiegeticFirmwareUploadBridge.cs" Link="Production/Gameplay/DiegeticFirmwareUploadBridge.cs" />
+		<Compile Include="../src/Gameplay/FabricatorFirmwareTracker.cs" Link="Production/Gameplay/FabricatorFirmwareTracker.cs" />
+		<Compile Include="../src/Gameplay/InteractionHelper.cs" Link="Production/Gameplay/InteractionHelper.cs" />
+		<Compile Include="../src/Gameplay/LogicValueHelper.cs" Link="Production/Gameplay/LogicValueHelper.cs" />
+		<Compile Include="../src/Security/ClientAccessList.cs" Link="Production/Security/ClientAccessList.cs" />
+		<Compile Include="../src/Security/PublicUrlValidator.cs" Link="Production/Security/PublicUrlValidator.cs" />
+		<Compile Include="../src/Storage/BinaryIoHelper.cs" Link="Production/Storage/BinaryIoHelper.cs" />
+		<Compile Include="../src/Storage/NetworkChunkBuffer.cs" Link="Production/Storage/NetworkChunkBuffer.cs" />
+		<Compile Include="../src/Storage/PayloadEncoding.cs" Link="Production/Storage/PayloadEncoding.cs" />
+		<Compile Include="../src/Storage/ThingByteSettingStore.cs" Link="Production/Storage/ThingByteSettingStore.cs" />
+		<Compile Include="../src/Storage/ThingStatePersistence.cs" Link="Production/Storage/ThingStatePersistence.cs" />
+		<Compile Include="../src/Storage/ThingStateStore.Pure.cs" Link="Production/Storage/ThingStateStore.Pure.cs" />
+		<Compile Include="../src/Storage/WorldSidecarStorage.cs" Link="Production/Storage/WorldSidecarStorage.cs" />
 	</ItemGroup>
 </Project>

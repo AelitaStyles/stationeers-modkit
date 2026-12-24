@@ -42,6 +42,8 @@ public static partial class ThingLifetime {
 	/// Parses a UTC ISO-8601 build timestamp and formats it in local time using ISO-8601 round-trip format.
 	/// </summary>
 	public static string FormatLocalBuildTime(string isoTimestamp) {
-		return ParseBuildTime(isoTimestamp).ToLocalTime().ToString("o", CultureInfo.InvariantCulture);
+		DateTime parsed = ParseBuildTime(isoTimestamp);
+		DateTime formatted = parsed == DateTime.MinValue ? parsed : parsed.ToLocalTime();
+		return formatted.ToString("o", CultureInfo.InvariantCulture);
 	}
 }

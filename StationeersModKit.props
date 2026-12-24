@@ -13,8 +13,7 @@
 			</PropertyGroup>
 	-->
 	<ItemGroup>
-		<Compile Include="$(MSBuildThisFileDirectory)src/Core/**/*.cs" LinkBase="StationeersModKit" />
-		<Compile Include="$(MSBuildThisFileDirectory)src/Compat/**/*.cs" LinkBase="StationeersModKit" />
+		<Compile Include="$(MSBuildThisFileDirectory)src/**/*.cs" Exclude="$(MSBuildThisFileDirectory)src/Networking/**/*.cs" LinkBase="StationeersModKit" />
 		<Compile Include="$(MSBuildThisFileDirectory)src/Networking/**/*.cs" LinkBase="StationeersModKit/Networking" Condition="'$(StationeersModKitNetworking)' != 'false'" />
 	</ItemGroup>
 </Project>

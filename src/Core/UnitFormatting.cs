@@ -55,7 +55,7 @@ public static class UnitFormatting {
 	/// </summary>
 	public static string FormatPressureCompact(double kPa) {
 		if (double.IsNaN(kPa) || double.IsInfinity(kPa) || kPa < 0.0) {
-			return "0 kPa";
+			return "0.0 kPa";
 		}
 		if (kPa >= 1000.0) {
 			double mPa = kPa / 1000.0;
@@ -120,9 +120,9 @@ public static class UnitFormatting {
 		if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds < 0.0) {
 			return "--:--";
 		}
-		int total = (int)Math.Floor(seconds);
-		int mins = total / 60;
-		int secs = total % 60;
+		long total = seconds >= long.MaxValue ? long.MaxValue : (long)Math.Floor(seconds);
+		long mins = total / 60L;
+		long secs = total % 60L;
 		return $"{mins.ToString("D2", CultureInfo.InvariantCulture)}:{secs.ToString("D2", CultureInfo.InvariantCulture)}";
 	}
 

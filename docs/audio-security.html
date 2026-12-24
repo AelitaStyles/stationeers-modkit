@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Audio &amp; Security | Stationeers Mod Kit</title>
+	<meta name="description" content="API reference for PublicUrlValidator, ClientAccessList, ServerPolicyConfig, PcmRingBuffer, SpatialAudioHelper, and SpeakerAcousticsHelper in Stationeers Mod Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers Mod Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./lifecycle.html">Lifecycle</a></li>
+					<li><a href="./utilities.html">Core Utilities</a></li>
+					<li><a href="./storage-io.html">Storage &amp; I/O</a></li>
+					<li><a href="./audio-security.html" aria-current="page">Audio &amp; Security</a></li>
+					<li><a href="./compat-networking.html">Compat &amp; Networking</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main-content" class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#public-url-validator"><code>PublicUrlValidator</code></a></li>
+				<li><a href="#client-access-list"><code>ClientAccessList</code> &amp; <code>ClientAccessListXml</code></a></li>
+				<li><a href="#server-policy-config"><code>StreamPolicyMode</code> &amp; <code>ServerPolicyConfig</code></a></li>
+				<li><a href="#pcm-ring-buffer"><code>PcmRingBuffer</code></a></li>
+				<li><a href="#spatial-audio-helper"><code>SpatialAudioHelper</code></a></li>
+				<li><a href="#speaker-acoustics-helper"><code>SpeakerAcousticsHelper</code></a></li>
+			</ul>
+		</aside>
+
+		<div class="page-content">
+			<section class="page-intro">
+				<h1>Audio &amp; Security</h1>
+				<p class="lead">
+					Remote media URL validation, server-synced access policy, PCM streaming buffers, and 3D spatial
+					audio acoustics in <code>Stationeers.ModKit</code> (<code>src/Core/</code>).
+				</p>
+			</section>
+
+			<section aria-labelledby="public-url-validator">
+				<h2 id="public-url-validator"><code>PublicUrlValidator</code></h2>
+				<p class="decl">public static class PublicUrlValidator &middot; Stationeers.ModKit &middot; src/Security/PublicUrlValidator.cs</p>
+				<p>
+					Pure C# URL safety validator for remote media streams. Enforces HTTP/HTTPS schemes, blocks SSRF
+					targets (<code>localhost</code>, <code>.localhost</code>, <code>.local</code>,
+					<code>.internal</code>, RFC 1918, loopback, link-local, CGNAT <code>100.64.0.0/10</code>,
+					multicast/reserved IPv4, IPv6 ULA/link-local/multicast, IPv4-mapped and deprecated
+					IPv4-compatible IPv6), applies comma-separated domain allowlists and denylists (matching exact
+					hosts and subdomains), and parses <code>.m3u</code>/<code>.pls</code> playlists.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="public-url-validator-caption" class="table-wrapper">
+					<table>
+						<caption id="public-url-validator-caption">PublicUrlValidator public members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>const int MaxUrlLength = 512</code></td>
+								<td data-label="Returns"><code>int</code></td>
+								<td data-label="Behaviour">Maximum permitted length for a remote media URL.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryValidateUrl(string rawUrl, string allowedDomains, string blockedDomains, out string normalizedUrl, out string error)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Validates length, <code>http://</code> or <code>https://</code> scheme, public host, and optional comma-separated <code>blockedDomains</code> / <code>allowedDomains</code> rules. Outputs <code>uri.AbsoluteUri</code> on success or a plain-English rejection message in <code>error</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsPlaylistUrl(string url)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> when <code>url</code> is an absolute URI whose path ends with <code>.m3u</code> or <code>.pls</code> (case-insensitive).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string ExtractFirstStreamFromPlaylist(string body)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Scans an M3U or PLS (<code>FileN=...</code>) playlist body, ignoring blank lines and <code>#</code> comments, and returns the first <code>http://</code> or <code>https://</code> URL, or <code>null</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsPrivateOrLocalHost(string host)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> for empty hosts, local hostnames, or any private, loopback, link-local, or reserved IPv4/IPv6 address (handling bracketed IPv6 and trailing dots).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="client-access-list">
+				<h2 id="client-access-list"><code>ClientAccessList</code> &amp; <code>ClientAccessListXml</code></h2>
+				<p class="decl">public sealed class ClientAccessList / ClientAccessListXml &middot; Stationeers.ModKit &middot; src/Security/ClientAccessList.cs</p>
+				<p>
+					XML-backed allow/deny list matching Steam 64-bit IDs, exact IP addresses, and IPv4/IPv6 CIDR
+					blocks (normalising IPv4-mapped IPv6 addresses automatically).
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="client-access-list-caption" class="table-wrapper">
+					<table>
+						<caption id="client-access-list-caption">ClientAccessList and ClientAccessListXml public members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>IReadOnlyCollection&lt;ulong&gt; SteamIds { get; }</code></td>
+								<td data-label="Returns"><code>IReadOnlyCollection&lt;ulong&gt;</code></td>
+								<td data-label="Behaviour">Currently loaded Steam 64-bit ID entries.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>IReadOnlyList&lt;string&gt; IpRules { get; }</code></td>
+								<td data-label="Returns"><code>IReadOnlyList&lt;string&gt;</code></td>
+								<td data-label="Behaviour">Currently loaded exact IP and CIDR string rules.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool Matches(ulong steamId, IPAddress ip)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> when non-zero <code>steamId</code> or normalised <code>ip</code> matches any entry in the list.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool AddEntry(string raw)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Parses a positive <code>ulong</code> Steam ID, exact IPv4/IPv6 address, or CIDR block; returns <code>true</code> if valid and newly added.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Clear()</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Clears all Steam ID and IP/CIDR entries from memory.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Load(string filePath, Action&lt;string&gt; onWarning = null)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Clears memory and deserialises <code>ClientAccessListXml</code> from <code>filePath</code> if it exists, reporting parse errors via <code>onWarning</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>static void EnsureFileExists(string filePath, Action&lt;string&gt; onWarning = null)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Creates parent directories and writes an empty template XML file if absent so server administrators can edit it.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>List&lt;ulong&gt; ClientAccessListXml.SteamIds { get; set; }</code></td>
+								<td data-label="Returns"><code>List&lt;ulong&gt;</code></td>
+								<td data-label="Behaviour">XML envelope element <code>&lt;SteamIds&gt;&lt;Id&gt;...&lt;/Id&gt;&lt;/SteamIds&gt;</code> under root <code>&lt;ClientAccessList&gt;</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>List&lt;string&gt; ClientAccessListXml.IpRanges { get; set; }</code></td>
+								<td data-label="Returns"><code>List&lt;string&gt;</code></td>
+								<td data-label="Behaviour">XML envelope element <code>&lt;IpRanges&gt;&lt;Range&gt;...&lt;/Range&gt;&lt;/IpRanges&gt;</code> for IPv4/IPv6 addresses or CIDR blocks.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="server-policy-config">
+				<h2 id="server-policy-config"><code>StreamPolicyMode</code> &amp; <code>ServerPolicyConfig</code></h2>
+				<p class="decl">public enum StreamPolicyMode : byte / public sealed class ServerPolicyConfig &middot; Stationeers.ModKit &middot; src/Security/ServerPolicyConfig.cs</p>
+				<p>
+					Reusable BepInEx configuration and server-synced custom-URL policy store with paired
+					<code>ClientAccessList</code> whitelist and blacklist XML files. Pairs with
+					<a href="./compat-networking.html#stream-policy-message-base"><code>StreamPolicyMessageBase</code></a>
+					to broadcast host settings to joining clients.
+				</p>
+
+				<div tabindex="0" role="region" aria-labelledby="stream-policy-mode-caption" class="table-wrapper">
+					<table>
+						<caption id="stream-policy-mode-caption">StreamPolicyMode enum values</caption>
+						<thead>
+							<tr>
+								<th scope="col">Value</th>
+								<th scope="col">Byte</th>
+								<th scope="col">Meaning</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Value"><code>StreamPolicyMode.Disabled</code></td>
+								<td data-label="Byte"><code>0</code></td>
+								<td data-label="Meaning">Feature completely disabled.</td>
+							</tr>
+							<tr>
+								<td data-label="Value"><code>StreamPolicyMode.PresetsOnly</code></td>
+								<td data-label="Byte"><code>1</code></td>
+								<td data-label="Meaning">Built-in presets only; players cannot add custom URLs.</td>
+							</tr>
+							<tr>
+								<td data-label="Value"><code>StreamPolicyMode.Whitelist</code></td>
+								<td data-label="Byte"><code>2</code></td>
+								<td data-label="Meaning">Only Steam IDs or IP ranges in the whitelist XML may set custom URLs.</td>
+							</tr>
+							<tr>
+								<td data-label="Value"><code>StreamPolicyMode.Blacklist</code></td>
+								<td data-label="Byte"><code>3</code></td>
+								<td data-label="Meaning">All players except those in the blacklist XML may set custom URLs (default).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<div tabindex="0" role="region" aria-labelledby="server-policy-config-caption" class="table-wrapper">
+					<table>
+						<caption id="server-policy-config-caption">ServerPolicyConfig public members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>ServerPolicyConfig(string pluginGuid, string section, string modeKey, string modeDescription, string allowRemoteKey, string allowRemoteDescription, string allowedDomainsDescription, string blockedDomainsDescription, string accessListSuffix)</code></td>
+								<td data-label="Returns">constructor</td>
+								<td data-label="Behaviour">Configures BepInEx section, entry keys/descriptions, and access-list XML filename suffix.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>ClientAccessList Whitelist { get; }</code></td>
+								<td data-label="Returns"><code>ClientAccessList</code></td>
+								<td data-label="Behaviour">XML-backed whitelist used in <code>StreamPolicyMode.Whitelist</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>ClientAccessList Blacklist { get; }</code></td>
+								<td data-label="Returns"><code>ClientAccessList</code></td>
+								<td data-label="Behaviour">XML-backed blacklist used in <code>StreamPolicyMode.Blacklist</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>StreamPolicyMode LocalMode { get; }</code></td>
+								<td data-label="Returns"><code>StreamPolicyMode</code></td>
+								<td data-label="Behaviour">Local BepInEx configured policy mode (defaults to <code>Blacklist</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>StreamPolicyMode EffectiveMode { get; }</code></td>
+								<td data-label="Returns"><code>StreamPolicyMode</code></td>
+								<td data-label="Behaviour">Server-synced policy mode on remote clients, or <code>LocalMode</code> locally.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsFeatureEnabled { get; }</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> when <code>EffectiveMode != StreamPolicyMode.Disabled</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool CanLocalUserAddCustomUrls { get; }</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> when <code>EffectiveMode</code> is neither <code>Disabled</code> nor <code>PresetsOnly</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool AllowRemoteCustomUrls { get; }</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Client-side privacy toggle controlling whether non-preset URLs from peers are opened (defaults to <code>true</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string EffectiveAllowedDomains { get; }</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Effective comma-separated domain allowlist (server override on remote clients; empty allows any public domain).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string EffectiveBlockedDomains { get; }</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Effective comma-separated domain denylist (server override on remote clients).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Bind(ConfigFile config, Action&lt;string&gt; onWarning = null)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Binds the four BepInEx config entries (<code>modeKey</code>, <code>allowRemoteKey</code>, <code>AllowedDomains</code>, <code>BlockedDomains</code>) and ensures/loads the paired whitelist and blacklist XML files.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void ApplyServerPolicy(StreamPolicyMode mode, string allowedDomains, string blockedDomains)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Stores host-synced policy overrides on a remote client.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void ClearSessionOverrides()</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Clears remote server overrides on world teardown (<code>WorldManager.ClearWorld</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsConnectionAllowedCustomUrls(long connectionId)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Server-side permission check. Always denies in <code>Disabled</code> or <code>PresetsOnly</code>; allows local/host connections; checks remote client Steam ID and IP against <code>Whitelist</code> or <code>Blacklist</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Reset()</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Clears overrides, access lists, and cached config entry references on plugin shutdown.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>static void LoadAccessListPair(ConfigFile config, string pluginGuid, string suffix, ClientAccessList whitelist, ClientAccessList blacklist, Action&lt;string&gt; onWarning = null)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Ensures and loads <code>&lt;pluginGuid&gt;-&lt;suffix&gt;-whitelist.xml</code> and <code>-blacklist.xml</code> beside <code>config</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>static IPAddress TryParseClientIp(Client client)</code></td>
+								<td data-label="Returns"><code>IPAddress</code></td>
+								<td data-label="Behaviour">Parses a Stationeers <code>Client.address</code> string (IPv4 or IPv6, with optional port or brackets) into an <code>IPAddress</code>, or returns <code>null</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="pcm-ring-buffer">
+				<h2 id="pcm-ring-buffer"><code>PcmRingBuffer</code></h2>
+				<p class="decl">public sealed class PcmRingBuffer &middot; Stationeers.ModKit &middot; src/Audio/PcmRingBuffer.cs</p>
+				<p>
+					Thread-safe circular float PCM buffer supporting a single background decoder writer and either
+					independent per-voice cursors (<code>Read</code>) or sample-locked multi-speaker DSP mix blocks
+					(<code>ReadSharedStereoBlock</code> for Unity's <code>OnAudioFilterRead</code>).
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="pcm-ring-buffer-caption" class="table-wrapper">
+					<table>
+						<caption id="pcm-ring-buffer-caption">PcmRingBuffer public members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>PcmRingBuffer(int capacitySamples, int initialLeadSamples)</code></td>
+								<td data-label="Returns">constructor</td>
+								<td data-label="Behaviour">Allocates an even-sized float ring buffer (minimum 4096 samples) and clamps <code>initialLeadSamples</code> to an even value in <code>[0, Capacity / 2]</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>int Capacity { get; }</code></td>
+								<td data-label="Returns"><code>int</code></td>
+								<td data-label="Behaviour">Total float sample capacity of the ring buffer.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>long WritePosition { get; }</code></td>
+								<td data-label="Returns"><code>long</code></td>
+								<td data-label="Behaviour">Total number of float samples written so far.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Write(float[] source, int offset, int count)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Appends <code>count</code> interleaved float samples from <code>source</code> starting at <code>offset</code>, wrapping across the ring boundary.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Read(ref long readPos, float[] dest)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Reads interleaved floats from an independent <code>readPos</code> cursor into <code>dest</code>, snapping initial or overrun cursors near the live edge and zero-filling on underrun.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void ReadSharedStereoBlock(ref int voiceBlockId, float[] output, int outputChannels)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Reads the current stereo DSP mix block inside <code>OnAudioFilterRead</code> so all speakers stay in sample-accurate lockstep. Downmixes stereo to mono for 1 channel, copies directly for 2 channels, or writes L/R into channels 0 and 1 (zeroing others) for wider output layouts.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="spatial-audio-helper">
+				<h2 id="spatial-audio-helper"><code>SpatialAudioHelper</code></h2>
+				<p class="decl">public static class SpatialAudioHelper &middot; Stationeers.ModKit &middot; src/Audio/SpatialAudioHelper.cs</p>
+				<p>
+					Headless-safe 3D one-shot spatial audio playback routed through Stationeers' Master mixer group,
+					plus safe Unity asset destruction.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="spatial-audio-helper-caption" class="table-wrapper">
+					<table>
+						<caption id="spatial-audio-helper-caption">SpatialAudioHelper public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>void PlayOneShot(AudioClip clip, Vector3 position, float volume, float minDistance = 1.5f, float maxDistance = 16f, float pitchMin = 1f, float pitchMax = 1f, string objectName = "ModKit_Sfx")</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Spawns a temporary spatial <code>AudioSource</code> at <code>position</code> wired to the Master mixer group with optional random pitch jitter, destroying it after playback completes. No-op in batch mode, if <code>clip == null</code>, or if <code>volume &lt;= 0.01f</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void PlayRandom(AudioClip[] clips, Vector3 position, float volume, float minDistance = 1.5f, float maxDistance = 16f, float pitchMin = 1f, float pitchMax = 1f, string objectName = "ModKit_Sfx")</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Selects a random non-null clip from <code>clips</code> and plays it via <code>PlayOneShot</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void DestroyAsset&lt;T&gt;(ref T asset) where T : UnityEngine.Object</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Destroys <code>asset</code> if non-null and sets the reference to <code>null</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="speaker-acoustics-helper">
+				<h2 id="speaker-acoustics-helper"><code>SpeakerAcousticsHelper</code></h2>
+				<p class="decl">public static class SpeakerAcousticsHelper &middot; Stationeers.ModKit &middot; src/Audio/SpeakerAcousticsHelper.cs</p>
+				<p>
+					Evaluates Stationeers atmospheric pressure attenuation (linearly scaling from vacuum up to full
+					volume at 10 kPa), wall occlusion via <code>GameAudioSource.OcclusionLayerMask</code> (scaling
+					volume to 45% and dropping the low-pass cutoff from 22,000 Hz to 950 Hz), listener proximity, and
+					shared 3D <code>AudioSource</code> / <code>AudioLowPassFilter</code> creation for
+					<code>PassiveSpeaker</code> voices.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="speaker-acoustics-constants-caption" class="table-wrapper">
+					<table>
+						<caption id="speaker-acoustics-constants-caption">SpeakerAcousticsHelper public constants and fields</caption>
+						<thead>
+							<tr>
+								<th scope="col">Member</th>
+								<th scope="col">Value</th>
+								<th scope="col">Purpose</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Member"><code>const float MinDistanceMeters</code></td>
+								<td data-label="Value"><code>2.5f</code></td>
+								<td data-label="Purpose">Distance (metres) at which spatial speaker audio starts attenuating.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>const float MaxDistanceMeters</code></td>
+								<td data-label="Value"><code>41f</code></td>
+								<td data-label="Purpose">Maximum audible distance (metres) for spatial speaker voices.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>const float ProximityStreamDistanceSq</code></td>
+								<td data-label="Value"><code>45f * 45f</code></td>
+								<td data-label="Purpose">Squared proximity radius (45 m) for activating audio streams on nearby speakers.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>const float AcousticsIntervalSeconds</code></td>
+								<td data-label="Value"><code>0.15f</code></td>
+								<td data-label="Purpose">Recommended interval (seconds) between atmospheric pressure and occlusion linecasts.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>const float DefaultCutoffHz</code></td>
+								<td data-label="Value"><code>22000f</code></td>
+								<td data-label="Purpose">Unobstructed low-pass filter cutoff frequency.</td>
+							</tr>
+							<tr>
+								<td data-label="Member"><code>static readonly Vector3 SpeakerAudioOffset</code></td>
+								<td data-label="Value"><code>(0, 0.5, 0.3)</code></td>
+								<td data-label="Purpose">Local-space offset applied to emitter hosts mounted on a <code>PassiveSpeaker</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<div tabindex="0" role="region" aria-labelledby="speaker-acoustics-methods-caption" class="table-wrapper">
+					<table>
+						<caption id="speaker-acoustics-methods-caption">SpeakerAcousticsHelper public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>AudioMixerGroup ResolveMixerGroup()</code></td>
+								<td data-label="Returns"><code>AudioMixerGroup</code></td>
+								<td data-label="Behaviour">Resolves and caches Stationeers' <code>"Master"</code> mixer group from <code>AudioManager</code>, or returns <code>null</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>GameObject CreateVoiceHost(PassiveSpeaker speaker, string hostName)</code></td>
+								<td data-label="Returns"><code>GameObject</code></td>
+								<td data-label="Behaviour">Creates a child emitter <code>GameObject</code> parented to <code>speaker</code> at <code>SpeakerAudioOffset</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>AudioSource AddSpatialAudioSource(GameObject host, bool loop)</code></td>
+								<td data-label="Returns"><code>AudioSource</code></td>
+								<td data-label="Behaviour">Attaches a logarithmic 3D <code>AudioSource</code> (<code>spatialBlend = 1</code>, <code>dopplerLevel = 0</code>) routed through the Master mixer group.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>AudioLowPassFilter AddLowPassFilter(GameObject host)</code></td>
+								<td data-label="Returns"><code>AudioLowPassFilter</code></td>
+								<td data-label="Behaviour">Attaches an <code>AudioLowPassFilter</code> initialised to <code>DefaultCutoffHz</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void LerpLowPass(AudioLowPassFilter lowPass, float targetCutoffHz)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Smoothly interpolates <code>lowPass.cutoffFrequency</code> towards <code>targetCutoffHz</code> (factor 0.25).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void ApplyAudioLayer(AudioSource src, AudioClip clip, bool play, float volume)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Updates a looping or streaming <code>AudioSource</code>'s clip, volume, and play/stop state.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsListenerInRange(Vector3 consolePos, IEnumerable&lt;PassiveSpeaker&gt; speakers, float maxDistanceSq = ProximityStreamDistanceSq)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> on non-headless clients when the local player is within <code>maxDistanceSq</code> of <code>consolePos</code> or any alive speaker in <code>speakers</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Evaluate(WorldGrid speakerGrid, Vector3 speakerPos, Vector3 listenerPos, out float volumeScale, out float targetCutoffHz)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Samples global atmosphere pressure at <code>speakerGrid</code> and performs an occlusion linecast between <code>listenerPos</code> and <code>speakerPos</code> to output <code>volumeScale</code> and <code>targetCutoffHz</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers Mod Kit &middot; Namespace <code>Stationeers.ModKit</code> &middot; MIT Licence</p>
+		</div>
+	</footer>
+	<script defer src="./search-index.js"></script>
+	<script defer src="./search.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-core.min.js" data-manual></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-clike.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-csharp.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-markup.min.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			if (!window.Prism) {
+				return;
+			}
+			document.querySelectorAll("td:first-child > code").forEach(function (el) {
+				if (!el.querySelector("a") && !el.className) {
+					el.className = "language-csharp";
+				}
+			});
+			Prism.highlightAll();
+		});
+	</script>
+</body>
+</html>

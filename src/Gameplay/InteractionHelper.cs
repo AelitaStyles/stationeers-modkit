@@ -4,6 +4,7 @@
 using System;
 using Assets.Scripts;
 using Assets.Scripts.Inventory;
+using Assets.Scripts.Networking;
 using Assets.Scripts.Objects;
 using Assets.Scripts.Util;
 using UnityEngine;
@@ -24,6 +25,21 @@ public interface IScrollCycleItem {
 /// </summary>
 public static class InteractionHelper {
 	private const int MaxSlotTreeDepth = 16;
+
+	/// <summary>
+	/// Dispatches an <see cref="Interactable"/> state write on the simulation host via
+	/// <see cref="OnServer.Interact"/> or from a multiplayer client via <see cref="NetworkClient.Interact"/>.
+	/// </summary>
+	public static void DispatchInteract(Interactable interactable, int state) {
+		if (interactable == null) {
+			return;
+		}
+		if (GameManager.RunSimulation) {
+			OnServer.Interact(interactable, state);
+		} else if (NetworkManager.IsClient) {
+			NetworkClient.Interact(interactable, state);
+		}
+	}
 
 	/// <summary>
 	/// Appends <paramref name="line"/> to <see cref="PassiveTooltip.Extended"/> on a new line if non-empty.
@@ -47,7 +63,9 @@ public static class InteractionHelper {
 		}
 
 		float scrollY = Input.mouseScrollDelta.y;
-		if (Mathf.Abs(scrollY) < 0.01f || manager.ActiveHand?.Slot?.Get() is not IScrollCycleItem scrollable) {
+		if (Mathf.Abs(scrollY) < 0.01f
+			|| manager.ActiveHand?.Slot?.Get() is not IScrollCycleItem scrollable
+			|| !ThingLifetime.IsAlive(scrollable)) {
 			return false;
 		}
 
@@ -67,8 +85,9 @@ public static class InteractionHelper {
 	/// Builds a disabled failure <see cref="Thing.DelayedActionInstance"/> from plain strings
 	/// (vanilla <c>DelayedActionInstance.Failure</c> only accepts <c>GameString</c>).
 	/// </summary>
-	public static Thing.DelayedActionInstance DelayedActionFailure(string actionMessage, string reason) {
+	public static Thing.DelayedActionInstance DelayedActionFailure(string actionMessage, string reason, float duration = 0f) {
 		var action = new Thing.DelayedActionInstance {
+			Duration = duration,
 			ActionMessage = actionMessage ?? string.Empty,
 			IsDisabled = true
 		};

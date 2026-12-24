@@ -5,7 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="color-scheme" content="light dark">
 	<title>Core Utilities | Stationeers Mod Kit</title>
-	<meta name="description" content="API reference for ComponentLookup, IScrollCycleItem, InteractionHelper, CircuitHolderHelper, ConfigHelper, LogicValueHelper, PayloadEncoding, ThingStatePersistence, BinaryIoHelper, UnitFormatting, and KeyLabelFormatter in Stationeers Mod Kit.">
+	<meta name="description" content="API reference for Unity lookups, interactions, doors, inventory traversal, logic screws, circuits, fabricator firmware, synthetic comms, config, hashing, and formatting in Stationeers Mod Kit.">
 	<link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -17,8 +17,10 @@
 			<nav class="primary-nav" aria-label="Primary">
 				<ul>
 					<li><a href="./index.html">Overview</a></li>
-					<li><a href="./lifecycle.html">Lifecycle &amp; Lifetime</a></li>
+					<li><a href="./lifecycle.html">Lifecycle</a></li>
 					<li><a href="./utilities.html" aria-current="page">Core Utilities</a></li>
+					<li><a href="./storage-io.html">Storage &amp; I/O</a></li>
+					<li><a href="./audio-security.html">Audio &amp; Security</a></li>
 					<li><a href="./compat-networking.html">Compat &amp; Networking</a></li>
 				</ul>
 			</nav>
@@ -31,11 +33,16 @@
 			<ul>
 				<li><a href="#component-lookup"><code>ComponentLookup</code></a></li>
 				<li><a href="#interaction-helper"><code>IScrollCycleItem</code> &amp; <code>InteractionHelper</code></a></li>
+				<li><a href="#attack-interaction-helper"><code>AttackInteractionHelper</code></a></li>
+				<li><a href="#door-control-helper"><code>DoorControlHelper</code></a></li>
+				<li><a href="#inventory-traversal"><code>InventoryTraversal</code></a></li>
+				<li><a href="#logic-screw-helper"><code>LogicScrewHelper</code></a></li>
 				<li><a href="#circuit-holder-helper"><code>CircuitHolderHelper</code></a></li>
+				<li><a href="#fabricator-firmware-tracker"><code>FabricatorFirmwareTracker&lt;TFabricator&gt;</code></a></li>
+				<li><a href="#diegetic-firmware-bridge"><code>DiegeticFirmwareUploadBridge</code></a></li>
+				<li><a href="#synthetic-comms-contact-helper"><code>SyntheticCommsContactHelper</code></a></li>
 				<li><a href="#config-helper"><code>ConfigHelper</code></a></li>
-				<li><a href="#core-utilities"><code>LogicValueHelper</code> &amp; <code>PayloadEncoding</code></a></li>
-				<li><a href="#thing-state-persistence"><code>ThingStatePersistence</code></a></li>
-				<li><a href="#binary-io-helper"><code>BinaryIoHelper</code></a></li>
+				<li><a href="#logic-payload-hash"><code>LogicValueHelper</code>, <code>PayloadEncoding</code> &amp; <code>StationeersHash</code></a></li>
 				<li><a href="#formatting-helpers"><code>UnitFormatting</code> &amp; <code>KeyLabelFormatter</code></a></li>
 			</ul>
 		</aside>
@@ -44,9 +51,9 @@
 			<section class="page-intro">
 				<h1>Core Utilities</h1>
 				<p class="lead">
-					Core utilities in <code>Stationeers.ModKit</code> (<code>src/Core/</code>): Unity component
-					lookups, held-item and slot interaction helpers, circuit and config helpers, logic/payload
-					utilities, persistence, binary I/O, and formatting.
+					Gameplay, Unity, and formatting helpers in <code>Stationeers.ModKit</code> (<code>src/Core/</code>):
+					component lookups, interaction and attack utilities, door control, slot traversal, logic screw
+					cycling, circuit and firmware helpers, synthetic comms, config, hashing, and unit formatting.
 				</p>
 			</section>
 
@@ -105,10 +112,10 @@
 
 			<section aria-labelledby="interaction-helper">
 				<h2 id="interaction-helper"><code>IScrollCycleItem</code> &amp; <code>InteractionHelper</code></h2>
-				<p class="decl">public interface IScrollCycleItem / public static class InteractionHelper &middot; Stationeers.ModKit &middot; src/Core/InteractionHelper.cs</p>
+				<p class="decl">public interface IScrollCycleItem / public static class InteractionHelper &middot; Stationeers.ModKit &middot; src/Gameplay/InteractionHelper.cs</p>
 				<p>
-					Held-item scroll cycling, passive tooltips, plain-string <code>DelayedActionInstance</code> failures,
-					and recursive slot search.
+					Host/client interactable dispatch, held-item scroll cycling, passive tooltips, plain-string
+					<code>DelayedActionInstance</code> failures, and recursive slot search.
 				</p>
 				<div tabindex="0" role="region" aria-labelledby="interaction-helper-caption" class="table-wrapper">
 					<table>
@@ -127,6 +134,11 @@
 								<td data-label="Behaviour">Called when scrolled in the active hand (<code>+1</code> next, <code>-1</code> previous).</td>
 							</tr>
 							<tr>
+								<td data-label="Signature"><code>void InteractionHelper.DispatchInteract(Interactable interactable, int state)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Dispatches an interactable state write on the simulation host via <code>OnServer.Interact</code> or from a multiplayer client via <code>NetworkClient.Interact</code>. No-op if <code>interactable</code> is <code>null</code>.</td>
+							</tr>
+							<tr>
 								<td data-label="Signature"><code>void InteractionHelper.AppendPassiveTooltipLine(ref PassiveTooltip tooltip, string line)</code></td>
 								<td data-label="Returns"><code>void</code></td>
 								<td data-label="Behaviour">Appends non-empty <code>line</code> to <code>tooltip.Extended</code> on a new line.</td>
@@ -137,7 +149,7 @@
 								<td data-label="Behaviour">Handles mouse-wheel scroll for an active-hand <code>IScrollCycleItem</code> in <code>InventoryManager.CheckDisplaySlotInput</code> (down: <code>+1</code>, up: <code>-1</code>, matching <code>ConstructionPanel</code>). Ignored in batch mode, when <code>ConstructionPanel</code> is visible, or while <code>KeyMap.QuantityModifier</code> is held.</td>
 							</tr>
 							<tr>
-								<td data-label="Signature"><code>Thing.DelayedActionInstance InteractionHelper.DelayedActionFailure(string actionMessage, string reason)</code></td>
+								<td data-label="Signature"><code>Thing.DelayedActionInstance InteractionHelper.DelayedActionFailure(string actionMessage, string reason, float duration = 0f)</code></td>
 								<td data-label="Returns"><code>Thing.DelayedActionInstance</code></td>
 								<td data-label="Behaviour">Builds a disabled failure <code>Thing.DelayedActionInstance</code> from plain strings (vanilla <code>Failure</code> requires <code>GameString</code>).</td>
 							</tr>
@@ -156,9 +168,177 @@
 				</div>
 			</section>
 
+			<section aria-labelledby="attack-interaction-helper">
+				<h2 id="attack-interaction-helper"><code>AttackInteractionHelper</code></h2>
+				<p class="decl">public static class AttackInteractionHelper &middot; Stationeers.ModKit &middot; src/Gameplay/AttackInteractionHelper.cs</p>
+				<p>
+					Helpers for <code>Attack</code> geometry, local-player detection, stackable item consumption, and
+					vanilla colour swatch lookups.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="attack-interaction-helper-caption" class="table-wrapper">
+					<table>
+						<caption id="attack-interaction-helper-caption">AttackInteractionHelper public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>Vector3 ResolveAttackerPosition(Attack attack)</code></td>
+								<td data-label="Returns"><code>Vector3</code></td>
+								<td data-label="Behaviour">Returns the attacker's world position (<code>attack.ActiveHand?.Parent</code>), falling back to <code>attack.SourceItem</code> or <code>Vector3.zero</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsLocalAttacker(Attack attack)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> on non-headless clients when <code>attack.ActiveHand?.Parent == InventoryManager.Parent</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsFacingBackSide(Transform target, Vector3 attackerWorldPos)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> when <code>attackerWorldPos</code> lies behind <code>target</code>'s forward plane (<code>Vector3.Dot &lt; 0</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void ConsumeStackUnit(Stackable stack)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Decrements <code>stack.Quantity</code> by 1, calling <code>OnServer.Destroy(stack)</code> when depleted (<code>Quantity &lt;= 1</code>). No-op if not alive.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>int GetCanSwatchIndex(SprayCan can)</code></td>
+								<td data-label="Returns"><code>int</code></td>
+								<td data-label="Behaviour">Returns the <code>ColorSwatch.Index</code> for <code>can.PaintMaterial</code>, or <code>-1</code> if null, empty, or unmapped.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>int GetVanillaColorIndex(Thing thing)</code></td>
+								<td data-label="Returns"><code>int</code></td>
+								<td data-label="Behaviour">Returns <code>thing.CustomColor.Index</code>, or <code>-1</code> if unpainted.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>Material ResolveSwatchMaterial(int swatchIndex)</code></td>
+								<td data-label="Returns"><code>Material</code></td>
+								<td data-label="Behaviour">Returns <code>ColorSwatch.Normal</code> for a valid <code>swatchIndex</code>, or <code>null</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="door-control-helper">
+				<h2 id="door-control-helper"><code>DoorControlHelper</code></h2>
+				<p class="decl">public static class DoorControlHelper &middot; Stationeers.ModKit &middot; src/Gameplay/DoorControlHelper.cs</p>
+				<p>
+					Server-authoritative idempotent <code>Door</code> open and lock helpers for custom airlock and
+					checkpoint controllers.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="door-control-helper-caption" class="table-wrapper">
+					<table>
+						<caption id="door-control-helper-caption">DoorControlHelper public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>void SetDoorState(Door door, bool open, bool locked)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">On the simulation host (<code>GameManager.RunSimulation</code>), issues <code>OnServer.Interact</code> on <code>InteractOpen</code> and <code>InteractLock</code> only when a state actually differs.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void UnlockDoorById(long doorId)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Unlocks a live <code>Door</code> by reference ID on the simulation host while <code>GameState.Running</code>. Safe to call from <code>OnDisable</code> or <code>OnDestroy</code> teardown paths.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="inventory-traversal">
+				<h2 id="inventory-traversal"><code>InventoryTraversal</code></h2>
+				<p class="decl">public static class InventoryTraversal &middot; Stationeers.ModKit &middot; src/Gameplay/InventoryTraversal.cs</p>
+				<p>
+					Cycle-safe recursive slot traversal helpers for scanning a <code>Thing</code>'s inventory
+					hierarchy (hands, uniform, backpack, belt, pockets, and nested containers). Tracks visited
+					<code>GetInstanceID()</code> values so cyclic slot graphs cannot recurse infinitely.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="inventory-traversal-caption" class="table-wrapper">
+					<table>
+						<caption id="inventory-traversal-caption">InventoryTraversal public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>bool Any(Thing root, Func&lt;Thing, bool&gt; predicate, bool includeRoot = false)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Returns <code>true</code> if any alive item inside <code>root</code> (optionally including <code>root</code> itself) matches <code>predicate</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Collect(Thing root, Func&lt;Thing, bool&gt; predicate, List&lt;Thing&gt; results, bool includeRoot = false)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Appends every alive item inside <code>root</code> matching <code>predicate</code> into <code>results</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="logic-screw-helper">
+				<h2 id="logic-screw-helper"><code>LogicScrewHelper</code></h2>
+				<p class="decl">public static class LogicScrewHelper &middot; Stationeers.ModKit &middot; src/Gameplay/LogicScrewHelper.cs</p>
+				<p>
+					Shared screwdriver-terminal cycling and cable-network device lookup helpers for custom
+					<code>LogicUnitBase</code> devices.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="logic-screw-helper-caption" class="table-wrapper">
+					<table>
+						<caption id="logic-screw-helper-caption">LogicScrewHelper public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>Thing.DelayedActionInstance HandleDeviceScrew&lt;TDevice&gt;(LogicUnitBase unit, Interactable interactable, Interaction interaction, bool doAction, TDevice current, Action&lt;TDevice&gt; assign, bool allowClear = true, Func&lt;TDevice, bool&gt; filter = null, Action onAssigned = null) where TDevice : Device</code></td>
+								<td data-label="Returns"><code>Thing.DelayedActionInstance</code></td>
+								<td data-label="Behaviour">Validates an alive <code>Screwdriver</code>, collects unique matching devices across <code>InputNetwork1 ?? DataCableNetwork</code> and <code>OutputNetwork1</code>, picks the next (or previous on <code>interaction.AltKey</code>) candidate, sets tooltips and hints, plays <code>ScrewSound()</code>, and commits <code>assign</code> / <code>onAssigned</code> on the simulation host when <code>doAction</code> is <code>true</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void ApplyPreviousObjectHint(Thing.DelayedActionInstance result)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Sets <code>result.ExtendedMessage</code> to vanilla's <code>InterfaceStrings.HoldForPreviousObject</code> when not in batch mode and <code>KeyMap.QuantityModifier</code> is not held.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>List&lt;TDevice&gt; CollectNetworkDevices&lt;TDevice&gt;(CableNetwork inputNet, CableNetwork outputNet, Func&lt;TDevice, bool&gt; filter = null) where TDevice : Device</code></td>
+								<td data-label="Returns"><code>List&lt;TDevice&gt;</code></td>
+								<td data-label="Behaviour">Collects unique alive <code>TDevice</code> instances across up to two cable networks, deduplicated by <code>ReferenceId</code> and sorted alphabetically (case-insensitive) by <code>DisplayName</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>TDevice PickNextCandidate&lt;TDevice&gt;(List&lt;TDevice&gt; candidates, TDevice current, bool reverse, bool allowClear) where TDevice : Device</code></td>
+								<td data-label="Returns"><code>TDevice</code></td>
+								<td data-label="Behaviour">Returns the next (or previous when <code>reverse</code> is <code>true</code>) candidate, wrapping through <code>null</code> when <code>allowClear</code> is <code>true</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
 			<section aria-labelledby="circuit-holder-helper">
 				<h2 id="circuit-holder-helper"><code>CircuitHolderHelper</code></h2>
-				<p class="decl">public static class CircuitHolderHelper &middot; Stationeers.ModKit &middot; src/Core/CircuitHolderHelper.cs</p>
+				<p class="decl">public static class CircuitHolderHelper &middot; Stationeers.ModKit &middot; src/Gameplay/CircuitHolderHelper.cs</p>
 				<p>
 					Off-thread-safe <code>ProgrammableChip</code> lookup on <code>ICircuitHolder</code> without Unity
 					<code>GetComponent</code> calls.
@@ -189,6 +369,173 @@
 				</div>
 			</section>
 
+			<section aria-labelledby="fabricator-firmware-tracker">
+				<h2 id="fabricator-firmware-tracker"><code>FabricatorFirmwareTracker&lt;TFabricator&gt;</code></h2>
+				<p class="decl">public sealed class FabricatorFirmwareTracker&lt;TFabricator&gt; where TFabricator : SimpleFabricatorBase &middot; Stationeers.ModKit &middot; src/Gameplay/FabricatorFirmwareTracker.cs</p>
+				<p>
+					Tracks per-fabricator firmware unlock state, active flash sequences (automatically using
+					<code>DiegeticFirmwareUploadBridge</code> when Delightful Diegetics is present, or falling back
+					to a real-time coroutine), <code>ThingSaveData.States</code> persistence, and multiplayer join
+					snapshots.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="fabricator-firmware-tracker-caption" class="table-wrapper">
+					<table>
+						<caption id="fabricator-firmware-tracker-caption">FabricatorFirmwareTracker&lt;TFabricator&gt; public members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>FabricatorFirmwareTracker(string statePrefix)</code></td>
+								<td data-label="Returns">constructor</td>
+								<td data-label="Behaviour">Creates a firmware tracker backed by a <code>ThingByteSettingStore&lt;bool&gt;</code> keyed under <code>statePrefix</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsUnlocked(long fabricatorId)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> if <code>fabricatorId</code> has firmware installed.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool IsFlashing(long fabricatorId)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> if <code>fabricatorId</code> is mid-flash. Uses a monotonic <code>Stopwatch</code> deadline (with a 2 s grace window) and auto-evicts expired, destroyed, or deactivated fabricators.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void StartFlash(TFabricator fabricator, float durationSeconds, string title, bool verified, Action onBroadcast = null, Action&lt;TFabricator&gt; onUnlocked = null)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Starts a firmware flash on a live, locked, non-flashing fabricator. Clamps duration to 0..3600 s (completes immediately if &lt;= 0 or inactive), invokes <code>onBroadcast</code>, triggers the Delightful Diegetics overlay if available on clients, or runs a <code>WaitForSecondsRealtime</code> coroutine before unlocking and calling <code>onUnlocked</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void MarkUnlocked(TFabricator fabricator)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Marks <code>fabricator</code> unlocked immediately, clears flashing state, sets <code>NeedsValidate = true</code>, and calls <code>RefreshDynamicThings()</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void SetPendingUnlock(long fabricatorId)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Records a pending unlock received before the fabricator finished spawning.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void WriteToSaveData(TFabricator fabricator, ThingSaveData savedData)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Writes unlock state into <code>savedData</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void ReadFromSaveData(TFabricator fabricator, ThingSaveData saveData)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Reads unlock state from <code>saveData</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void ApplyRestoredUnlock(TFabricator fabricator)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Refreshes recipes on <code>fabricator</code> if it already holds a restored unlock.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Remove(long fabricatorId)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Evicts unlock and flashing state for a destroyed fabricator.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void SerializeJoinSnapshot(RocketBinaryWriter writer)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Serialises unlocked fabricator IDs into the multiplayer join prefix.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool DeserializeJoinSnapshot(RocketBinaryReader reader)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Deserialises unlocked fabricator IDs from the multiplayer join prefix on remote clients.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void ClearSessionState()</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Clears all per-world unlock and flashing state (call on <code>WorldManager.ClearWorld</code>).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="diegetic-firmware-bridge">
+				<h2 id="diegetic-firmware-bridge"><code>DiegeticFirmwareUploadBridge</code></h2>
+				<p class="decl">public static class DiegeticFirmwareUploadBridge &middot; Stationeers.ModKit &middot; src/Gameplay/DiegeticFirmwareUploadBridge.cs</p>
+				<p>
+					Soft-dependency reflection bridge (using <code>SoftTypeProbe</code>) to
+					<code>DelightfulDiegetics.Api.DiegeticFabricatorApi</code> for triggering clean Verified or
+					glitchy Unverified firmware-upload monitor overlays on fabricators.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="diegetic-firmware-bridge-caption" class="table-wrapper">
+					<table>
+						<caption id="diegetic-firmware-bridge-caption">DiegeticFirmwareUploadBridge public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>bool TryTrigger(SimpleFabricatorBase fabricator, float durationSeconds, string title, bool verified, Action onCompleted, Action&lt;string&gt; logWarning = null)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Invokes <code>DiegeticFabricatorApi.TryStartFirmwareUpload</code> if Delightful Diegetics is loaded. Returns <code>false</code> (reporting exceptions to <code>logWarning</code>) when absent or declined.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Shutdown()</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Clears cached reflection handles and disposes the internal <code>SoftTypeProbe</code> (call on plugin shutdown).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="synthetic-comms-contact-helper">
+				<h2 id="synthetic-comms-contact-helper"><code>SyntheticCommsContactHelper</code></h2>
+				<p class="decl">public static class SyntheticCommsContactHelper &middot; Stationeers.ModKit &middot; src/Gameplay/SyntheticCommsContactHelper.cs</p>
+				<p>
+					Shared helpers for synthetic non-trading <code>TraderContact</code> entries and
+					<code>SatelliteDish</code> post-load orientation sync.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="synthetic-comms-contact-helper-caption" class="table-wrapper">
+					<table>
+						<caption id="synthetic-comms-contact-helper-caption">SyntheticCommsContactHelper public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>ContactSlot CloneContactSlot()</code></td>
+								<td data-label="Returns"><code>ContactSlot</code></td>
+								<td data-label="Behaviour">Clones the first valid <code>ContactSlot</code> with a populated icon sprite from <code>ContactSlot.ContactSlots</code>, or returns <code>null</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void SyncDishForward(SatelliteDish dish)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Syncs <code>dish.DishForward</code> from <code>dish.DishTransform.up</code> (marking <code>_isDirty = true</code>) to work around vanilla <code>DeserializeSave</code> snapshotting <code>(0, 1, 0)</code> before the Animator evaluates.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>List&lt;TraderContact&gt; DetachMatching(Func&lt;TraderContact, bool&gt; predicate)</code></td>
+								<td data-label="Returns"><code>List&lt;TraderContact&gt;</code></td>
+								<td data-label="Behaviour">Temporarily removes matching entries from <code>TraderContact.AllStationContacts</code> before world save or multiplayer join serialisation, returning the detached list.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void RestoreDetached(IReadOnlyList&lt;TraderContact&gt; detached, Func&lt;TraderContact, bool&gt; stillValid = null)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Restores previously detached contacts back into <code>TraderContact.AllStationContacts</code> when not already present and passing <code>stillValid</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
 			<section aria-labelledby="config-helper">
 				<h2 id="config-helper"><code>ConfigHelper</code></h2>
 				<p class="decl">public static class ConfigHelper &middot; Stationeers.ModKit &middot; src/Core/ConfigHelper.cs</p>
@@ -213,12 +560,16 @@
 				</div>
 			</section>
 
-			<section aria-labelledby="core-utilities">
-				<h2 id="core-utilities"><code>LogicValueHelper</code> &amp; <code>PayloadEncoding</code></h2>
-				<p class="decl">public static class LogicValueHelper / PayloadEncoding &middot; Stationeers.ModKit &middot; src/Core/</p>
-				<div tabindex="0" role="region" aria-labelledby="core-utilities-caption" class="table-wrapper">
+			<section aria-labelledby="logic-payload-hash">
+				<h2 id="logic-payload-hash"><code>LogicValueHelper</code>, <code>PayloadEncoding</code> &amp; <code>StationeersHash</code></h2>
+				<p class="decl">public static class LogicValueHelper / PayloadEncoding / StationeersHash &middot; Stationeers.ModKit &middot; src/Core/</p>
+				<p>
+					Pure C# helpers with no Unity runtime dependency: IC10 numeric clamping, delimiter-safe Base64
+					encoding, and Stationeers CRC32 string hashing.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="logic-payload-hash-caption" class="table-wrapper">
 					<table>
-						<caption id="core-utilities-caption">LogicValueHelper and PayloadEncoding public methods</caption>
+						<caption id="logic-payload-hash-caption">LogicValueHelper, PayloadEncoding, and StationeersHash public methods</caption>
 						<thead>
 							<tr>
 								<th scope="col">Signature</th>
@@ -235,7 +586,7 @@
 							<tr>
 								<td data-label="Signature"><code>int LogicValueHelper.ClampToInt(double value, int min, int max)</code></td>
 								<td data-label="Returns"><code>int</code></td>
-								<td data-label="Behaviour">Rounds and clamps to inclusive <code>[min, max]</code>. <code>NaN</code> returns <code>min</code>.</td>
+								<td data-label="Behaviour">Rounds and clamps to inclusive <code>[min, max]</code> (swaps if <code>max &lt; min</code>). <code>NaN</code> returns <code>min</code>.</td>
 							</tr>
 							<tr>
 								<td data-label="Signature"><code>string PayloadEncoding.Encode(string value)</code></td>
@@ -252,93 +603,10 @@
 								<td data-label="Returns"><code>bool</code></td>
 								<td data-label="Behaviour">Decodes UTF-8 Base64; returns <code>false</code> on null, empty, or malformed input.</td>
 							</tr>
-						</tbody>
-					</table>
-				</div>
-			</section>
-
-			<section aria-labelledby="thing-state-persistence">
-				<h2 id="thing-state-persistence"><code>ThingStatePersistence</code></h2>
-				<p class="decl">public static class ThingStatePersistence &middot; Stationeers.ModKit &middot; src/Core/ThingStatePersistence.cs</p>
-				<p>
-					Stores mod data in vanilla or third-party <code>ThingSaveData.States</code> via a prefixed
-					<code>InteractableState</code> entry (Stationeers ignores unknown state names), avoiding custom
-					<code>*SaveData</code> subclasses on foreign structures.
-				</p>
-				<div tabindex="0" role="region" aria-labelledby="thing-state-persistence-caption" class="table-wrapper">
-					<table>
-						<caption id="thing-state-persistence-caption">ThingStatePersistence public methods</caption>
-						<thead>
 							<tr>
-								<th scope="col">Signature</th>
-								<th scope="col">Returns</th>
-								<th scope="col">Behaviour</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td data-label="Signature"><code>void Write(ThingSaveData saveData, string prefix, string payload)</code></td>
-								<td data-label="Returns"><code>void</code></td>
-								<td data-label="Behaviour">Replaces entries matching <code>prefix</code> with one entry carrying <code>payload</code>.</td>
-							</tr>
-							<tr>
-								<td data-label="Signature"><code>void Remove(ThingSaveData saveData, string prefix)</code></td>
-								<td data-label="Returns"><code>void</code></td>
-								<td data-label="Behaviour">Removes all entries whose <code>StateName</code> starts with <code>prefix</code>.</td>
-							</tr>
-							<tr>
-								<td data-label="Signature"><code>bool TryRead(ThingSaveData saveData, string prefix, out string payload)</code></td>
-								<td data-label="Returns"><code>bool</code></td>
-								<td data-label="Behaviour">Reads the payload suffix of the first matching entry.</td>
-							</tr>
-							<tr>
-								<td data-label="Signature"><code>bool WriteXml&lt;T&gt;(ThingSaveData saveData, string prefix, T value, Action&lt;string&gt; logWarning = null)</code></td>
-								<td data-label="Returns"><code>bool</code></td>
-								<td data-label="Behaviour">XML-serialises <code>value</code> (cached <code>XmlSerializer</code>) to a Base64 entry under <code>prefix</code>.</td>
-							</tr>
-							<tr>
-								<td data-label="Signature"><code>bool TryReadXml&lt;T&gt;(ThingSaveData saveData, string prefix, out T value, Action&lt;string&gt; logWarning = null)</code></td>
-								<td data-label="Returns"><code>bool</code></td>
-								<td data-label="Behaviour">Reads and deserialises a Base64 XML entry under <code>prefix</code>; <code>false</code> if missing or malformed.</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-			</section>
-
-			<section aria-labelledby="binary-io-helper">
-				<h2 id="binary-io-helper"><code>BinaryIoHelper</code></h2>
-				<p class="decl">public static class BinaryIoHelper &middot; Stationeers.ModKit &middot; src/Core/BinaryIoHelper.cs</p>
-				<div tabindex="0" role="region" aria-labelledby="binary-io-caption" class="table-wrapper">
-					<table>
-						<caption id="binary-io-caption">BinaryIoHelper public methods</caption>
-						<thead>
-							<tr>
-								<th scope="col">Signature</th>
-								<th scope="col">Returns</th>
-								<th scope="col">Behaviour</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td data-label="Signature"><code>void WriteByteArray(RocketBinaryWriter writer, byte[] data)</code></td>
-								<td data-label="Returns"><code>void</code></td>
-								<td data-label="Behaviour">Writes length-prefixed byte array (<code>null</code> writes length <code>0</code>).</td>
-							</tr>
-							<tr>
-								<td data-label="Signature"><code>byte[] ReadByteArray(RocketBinaryReader reader, int maxAllowed)</code></td>
-								<td data-label="Returns"><code>byte[]</code></td>
-								<td data-label="Behaviour">Reads length-prefixed byte array; returns <code>Array.Empty&lt;byte&gt;()</code> if length &lt;= <code>0</code> or &gt; <code>maxAllowed</code>.</td>
-							</tr>
-							<tr>
-								<td data-label="Signature"><code>void WriteIdBytePairs&lt;T&gt;(RocketBinaryWriter writer, IReadOnlyCollection&lt;KeyValuePair&lt;long, T&gt;&gt; entries, Func&lt;T, byte&gt; toByte)</code></td>
-								<td data-label="Returns"><code>void</code></td>
-								<td data-label="Behaviour">Writes count-prefixed <code>(Int64, Byte)</code> pairs (<code>null</code> writes count <code>0</code>).</td>
-							</tr>
-							<tr>
-								<td data-label="Signature"><code>bool ReadIdBytePairs(RocketBinaryReader reader, int maxAllowed, Action&lt;long, byte&gt; onEntry)</code></td>
-								<td data-label="Returns"><code>bool</code></td>
-								<td data-label="Behaviour">Reads count-prefixed <code>(Int64, Byte)</code> pairs, invoking <code>onEntry</code> for each. Returns <code>false</code> without reading if count &lt; <code>0</code> or &gt; <code>maxAllowed</code>.</td>
+								<td data-label="Signature"><code>int StationeersHash.Compute(string input)</code></td>
+								<td data-label="Returns"><code>int</code></td>
+								<td data-label="Behaviour">Pure C# signed 32-bit CRC32 matching Stationeers' <code>Animator.StringToHash</code> and IC10 <code>HASH("...")</code> without requiring Unity. Returns <code>0</code> for null or empty strings.</td>
 							</tr>
 						</tbody>
 					</table>
@@ -367,12 +635,12 @@
 							<tr>
 								<td data-label="Signature"><code>string UnitFormatting.FormatPressureKpa(double kPa)</code></td>
 								<td data-label="Returns"><code>string</code></td>
-								<td data-label="Behaviour">Formats kPa with adaptive decimal precision.</td>
+								<td data-label="Behaviour">Formats kPa with adaptive decimal precision (<code>"0.0 kPa"</code> when &lt;= 0.005 or invalid).</td>
 							</tr>
 							<tr>
 								<td data-label="Signature"><code>string UnitFormatting.FormatPressureCompact(double kPa)</code></td>
 								<td data-label="Returns"><code>string</code></td>
-								<td data-label="Behaviour">Compact pressure: <code>kPa</code> below 1000, <code>MPa</code> at 1000+; returns <code>"0 kPa"</code> if negative or invalid.</td>
+								<td data-label="Behaviour">Compact pressure: <code>kPa</code> below 1000, <code>MPa</code> at 1000+; returns <code>"0.0 kPa"</code> if negative or invalid.</td>
 							</tr>
 							<tr>
 								<td data-label="Signature"><code>string UnitFormatting.FormatCelsiusFromKelvin(double kelvin)</code></td>
@@ -382,12 +650,12 @@
 							<tr>
 								<td data-label="Signature"><code>string UnitFormatting.FormatDistanceMetres(float metres)</code></td>
 								<td data-label="Returns"><code>string</code></td>
-								<td data-label="Behaviour">Distance in <code>m</code> or <code>km</code>, or <code>"?"</code> if invalid.</td>
+								<td data-label="Behaviour">Distance in <code>m</code> or <code>km</code>, or <code>"?"</code> if invalid or negative.</td>
 							</tr>
 							<tr>
 								<td data-label="Signature"><code>string UnitFormatting.FormatLogicValue(double value)</code></td>
 								<td data-label="Returns"><code>string</code></td>
-								<td data-label="Behaviour">Formats IC10 <code>double</code> without trailing zeroes on whole numbers.</td>
+								<td data-label="Behaviour">Formats IC10 <code>double</code> without trailing zeroes on whole numbers (<code>"NaN"</code> if non-finite).</td>
 							</tr>
 							<tr>
 								<td data-label="Signature"><code>string UnitFormatting.FormatDuration(double seconds)</code></td>

@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Storage &amp; I/O | Stationeers Mod Kit</title>
+	<meta name="description" content="API reference for ThingStatePersistence, ThingStateStore, ThingByteSettingStore, WorldSidecarStorage, BinaryIoHelper, NetworkChunkBuffer, and NativeDllLoader in Stationeers Mod Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers Mod Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./lifecycle.html">Lifecycle</a></li>
+					<li><a href="./utilities.html">Core Utilities</a></li>
+					<li><a href="./storage-io.html" aria-current="page">Storage &amp; I/O</a></li>
+					<li><a href="./audio-security.html">Audio &amp; Security</a></li>
+					<li><a href="./compat-networking.html">Compat &amp; Networking</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+
+	<main id="main-content" class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#thing-state-persistence"><code>ThingStatePersistence</code></a></li>
+				<li><a href="#thing-state-store"><code>ThingStateStore&lt;T&gt;</code></a></li>
+				<li><a href="#thing-byte-setting-store"><code>ThingByteSettingStore&lt;T&gt;</code></a></li>
+				<li><a href="#world-sidecar-storage"><code>WorldSidecarStorage</code></a></li>
+				<li><a href="#binary-io-helper"><code>BinaryIoHelper</code></a></li>
+				<li><a href="#network-chunk-buffer"><code>NetworkChunkBuffer</code></a></li>
+				<li><a href="#native-dll-loader"><code>NativeDllLoader</code></a></li>
+			</ul>
+		</aside>
+
+		<div class="page-content">
+			<section class="page-intro">
+				<h1>Storage &amp; I/O</h1>
+				<p class="lead">
+					Persistence, per-<code>Thing</code> state stores, sidecar save files, bounded binary I/O,
+					chunked string reassembly, and embedded native DLL loading in <code>Stationeers.ModKit</code>
+					(<code>src/Core/</code>).
+				</p>
+			</section>
+
+			<section aria-labelledby="thing-state-persistence">
+				<h2 id="thing-state-persistence"><code>ThingStatePersistence</code></h2>
+				<p class="decl">public static class ThingStatePersistence &middot; Stationeers.ModKit &middot; src/Storage/ThingStatePersistence.cs</p>
+				<p>
+					Stores mod metadata inside vanilla or third-party <code>ThingSaveData.States</code> via a
+					prefixed <code>InteractableState</code> entry (Stationeers ignores unknown state names), avoiding
+					custom <code>*SaveData</code> subclasses on foreign structures.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="thing-state-persistence-caption" class="table-wrapper">
+					<table>
+						<caption id="thing-state-persistence-caption">ThingStatePersistence public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>void Write(ThingSaveData saveData, string prefix, string payload)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Replaces existing entries matching <code>prefix</code> with one entry carrying <code>payload</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Remove(ThingSaveData saveData, string prefix)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Removes all entries whose <code>StateName</code> starts with <code>prefix</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryRead(ThingSaveData saveData, string prefix, out string payload)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Reads the payload suffix of the first matching entry.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool WriteXml&lt;T&gt;(ThingSaveData saveData, string prefix, T value, Action&lt;string&gt; logWarning = null) where T : class</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">XML-serialises <code>value</code> (cached <code>XmlSerializer</code>) to a Base64 entry under <code>prefix</code>. Returns <code>false</code> if serialisation fails.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryReadXml&lt;T&gt;(ThingSaveData saveData, string prefix, out T value, Action&lt;string&gt; logWarning = null) where T : class</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Reads and deserialises a Base64 XML entry under <code>prefix</code>; returns <code>false</code> if missing or malformed.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="thing-state-store">
+				<h2 id="thing-state-store"><code>ThingStateStore&lt;T&gt;</code></h2>
+				<p class="decl">public sealed partial class ThingStateStore&lt;T&gt; &middot; Stationeers.ModKit &middot; src/Storage/ThingStateStore.cs, ThingStateStore.Pure.cs</p>
+				<p>
+					Thread-safe per-<code>Thing.ReferenceId</code> store for string-encoded multi-field settings,
+					backed by <code>ThingStatePersistence</code> for saves and <code>BinaryIoHelper</code>
+					(<code>WriteIdStringPairs</code> / <code>ReadIdStringPairs</code>) for multiplayer join snapshots.
+					Pure in-memory operations live in <code>ThingStateStore.Pure.cs</code> so pure-C# test projects
+					can link it without Unity or Stationeers assembly references.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="thing-state-store-caption" class="table-wrapper">
+					<table>
+						<caption id="thing-state-store-caption">ThingStateStore&lt;T&gt; public members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>delegate bool TryDecodeDelegate(string encoded, out T value)</code></td>
+								<td data-label="Returns">delegate</td>
+								<td data-label="Behaviour">Nested parser delegate decoding a persisted string back into <code>T</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>ThingStateStore(string statePrefix, T defaultValue, Func&lt;T, bool&gt; isDefault, Func&lt;T, string&gt; encode, TryDecodeDelegate tryDecode, int maxJoinEntries = 32768)</code></td>
+								<td data-label="Returns">constructor</td>
+								<td data-label="Behaviour">Creates a string-encoded state store. Throws <code>ArgumentNullException</code> if <code>statePrefix</code>, <code>isDefault</code>, <code>encode</code>, or <code>tryDecode</code> is <code>null</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string StatePrefix { get; }</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Persistence key prefix used in <code>ThingSaveData.States</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>int MaxJoinEntries { get; }</code></td>
+								<td data-label="Returns"><code>int</code></td>
+								<td data-label="Behaviour">Maximum entries accepted when deserialising a multiplayer join snapshot.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string Encode(T value)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Encodes <code>value</code> using the configured serialiser.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryDecode(string encoded, out T value)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Decodes <code>encoded</code> using the configured parser.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>T Get(long thingId)</code></td>
+								<td data-label="Returns"><code>T</code></td>
+								<td data-label="Behaviour">Returns the stored value for <code>thingId</code>, or <code>defaultValue</code> when absent or <code>thingId &lt;= 0</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool HasCustomState(long thingId)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour"><code>true</code> when <code>thingId &gt; 0</code> has a non-default stored value.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void SetLocal(long thingId, T value)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Stores non-default <code>value</code> or evicts the key when <code>isDefault(value)</code>. Ignores <code>thingId &lt;= 0</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Remove(long thingId)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Evicts any stored value for <code>thingId</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Clear()</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Clears all stored entries (call on <code>WorldManager.ClearWorld</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>List&lt;KeyValuePair&lt;long, T&gt;&gt; SnapshotAll()</code></td>
+								<td data-label="Returns"><code>List&lt;KeyValuePair&lt;long, T&gt;&gt;</code></td>
+								<td data-label="Behaviour">Copies all active non-default entries with positive IDs for serialisation.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void WriteToSaveData(long thingId, ThingSaveData saveData)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Writes a non-default entry into <code>saveData</code> via <code>ThingStatePersistence.Write</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool ReadFromSaveData(long thingId, ThingSaveData saveData, Action&lt;long, T&gt; onApplied = null)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Reads and decodes state from <code>saveData</code> into local storage and invokes <code>onApplied</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void SerializeJoinSnapshot(RocketBinaryWriter writer)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Serialises all non-default entries via <code>BinaryIoHelper.WriteIdStringPairs</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool DeserializeJoinSnapshot(RocketBinaryReader reader, Action&lt;long, T&gt; onApplied = null)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Reads bounded entries via <code>BinaryIoHelper.ReadIdStringPairs</code>. Clears and applies entries only on remote clients (<code>IsClient &amp;&amp; !IsServer</code>).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="thing-byte-setting-store">
+				<h2 id="thing-byte-setting-store"><code>ThingByteSettingStore&lt;T&gt;</code></h2>
+				<p class="decl">public sealed class ThingByteSettingStore&lt;T&gt; &middot; Stationeers.ModKit &middot; src/Storage/ThingByteSettingStore.cs</p>
+				<p>
+					Thread-safe per-<code>Thing.ReferenceId</code> store for compact single-byte settings (booleans,
+					small enums, bitfields). Persists invariant decimal byte values via
+					<code>ThingStatePersistence</code> and syncs join snapshots via
+					<code>BinaryIoHelper.WriteIdBytePairs</code> / <code>ReadIdBytePairs</code>. Pairs naturally with
+					<a href="./compat-networking.html#thing-byte-sync-message"><code>ThingByteSyncMessage</code></a>.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="thing-byte-setting-store-caption" class="table-wrapper">
+					<table>
+						<caption id="thing-byte-setting-store-caption">ThingByteSettingStore&lt;T&gt; public members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>ThingByteSettingStore(string statePrefix, T defaultValue, Func&lt;T, bool&gt; isDefault, Func&lt;T, byte&gt; pack, Func&lt;byte, T&gt; unpack, int maxJoinEntries = 32768)</code></td>
+								<td data-label="Returns">constructor</td>
+								<td data-label="Behaviour">Creates a byte-packed setting store. Throws <code>ArgumentNullException</code> if any required argument is <code>null</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>T Get(long thingId)</code></td>
+								<td data-label="Returns"><code>T</code></td>
+								<td data-label="Behaviour">Returns the stored value for <code>thingId</code>, or <code>defaultValue</code> when absent or <code>thingId &lt;= 0</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void SetLocal(long thingId, T value)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Stores non-default <code>value</code> or evicts the key when <code>isDefault(value)</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Remove(long thingId)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Evicts any stored value for <code>thingId</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void WriteToSaveData(long thingId, ThingSaveData saveData)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Writes a non-default packed byte into <code>saveData</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool ReadFromSaveData(long thingId, ThingSaveData saveData, Action&lt;long, T&gt; onApplied = null)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Reads and unpacks a saved byte into local storage and invokes <code>onApplied</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void SerializeJoinSnapshot(RocketBinaryWriter writer)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Serialises all non-default entries via <code>BinaryIoHelper.WriteIdBytePairs</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool DeserializeJoinSnapshot(RocketBinaryReader reader, Action&lt;long, T&gt; onApplied = null)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Reads bounded entries via <code>BinaryIoHelper.ReadIdBytePairs</code>, replacing local storage on remote multiplayer clients.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Clear()</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Clears all cached entries (call on <code>WorldManager.ClearWorld</code>).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="world-sidecar-storage">
+				<h2 id="world-sidecar-storage"><code>WorldSidecarStorage</code></h2>
+				<p class="decl">public static class WorldSidecarStorage &middot; Stationeers.ModKit &middot; src/Storage/WorldSidecarStorage.cs</p>
+				<p>
+					Stores large or structured mod files beside the active Stationeers save directory (outside
+					<code>world.xml</code>), using atomic UTF-8 replacement and preserving untouched files during Save As.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="world-sidecar-storage-caption" class="table-wrapper">
+					<table>
+						<caption id="world-sidecar-storage-caption">WorldSidecarStorage public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>string ResolveDirectory(string folderName)</code></td>
+								<td data-label="Returns"><code>string</code></td>
+								<td data-label="Behaviour">Resolves <code>&lt;WorldDir&gt;/&lt;folderName&gt;</code> for the active <code>XmlSaveLoad.Instance.CurrentWorldSave</code>, or returns <code>null</code> when no world save is loaded.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void WriteAtomicUtf8(string targetPath, string content)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Creates parent directories, writes UTF-8 (no BOM) to a unique sibling <code>.tmp</code> file, and swaps it over <code>targetPath</code> via <code>File.Move</code> / <code>File.Replace</code> (with delete-and-move fallback). Throws <code>ArgumentException</code> if <code>targetPath</code> is null or whitespace.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void CopyUntouchedFiles(string sourceDir, string destDir, string searchPattern)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Copies files matching <code>searchPattern</code> from <code>sourceDir</code> into <code>destDir</code> when absent in <code>destDir</code>, preserving unmodified sidecar files during Save As. Safe no-op if both paths resolve to the same directory.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="binary-io-helper">
+				<h2 id="binary-io-helper"><code>BinaryIoHelper</code></h2>
+				<p class="decl">public static class BinaryIoHelper &middot; Stationeers.ModKit &middot; src/Storage/BinaryIoHelper.cs</p>
+				<p>
+					Length-prefixed and count-prefixed binary stream helpers for <code>RocketBinaryWriter</code> and
+					<code>RocketBinaryReader</code> with explicit upper-bound guards against malformed packets. All
+					methods throw <code>ArgumentNullException</code> when <code>writer</code>, <code>reader</code>, or
+					required callbacks are <code>null</code>.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="binary-io-caption" class="table-wrapper">
+					<table>
+						<caption id="binary-io-caption">BinaryIoHelper public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>void WriteByteArray(RocketBinaryWriter writer, byte[] data)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Writes length-prefixed byte array (<code>null</code> writes length <code>0</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>byte[] ReadByteArray(RocketBinaryReader reader, int maxAllowed)</code></td>
+								<td data-label="Returns"><code>byte[]</code></td>
+								<td data-label="Behaviour">Reads length-prefixed byte array; returns <code>Array.Empty&lt;byte&gt;()</code> if length &lt;= <code>0</code> or &gt; <code>maxAllowed</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void WriteStringArray(RocketBinaryWriter writer, string[] items, int maxCount)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Writes count-prefixed string array clamped to <code>[0, maxCount]</code>, encoding <code>null</code> elements as <code>string.Empty</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>string[] ReadStringArray(RocketBinaryReader reader, int maxAllowed)</code></td>
+								<td data-label="Returns"><code>string[]</code></td>
+								<td data-label="Behaviour">Reads count-prefixed string array; returns <code>Array.Empty&lt;string&gt;()</code> if count &lt;= <code>0</code> or &gt; <code>maxAllowed</code>, normalising <code>null</code> strings to <code>string.Empty</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void WriteIdBytePairs&lt;T&gt;(RocketBinaryWriter writer, IReadOnlyCollection&lt;KeyValuePair&lt;long, T&gt;&gt; entries, Func&lt;T, byte&gt; toByte)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Writes count-prefixed <code>(Int64, Byte)</code> pairs (<code>null</code> entries writes count <code>0</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool ReadIdBytePairs(RocketBinaryReader reader, int maxAllowed, Action&lt;long, byte&gt; onEntry)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Reads count-prefixed <code>(Int64, Byte)</code> pairs, invoking <code>onEntry</code> for each. Returns <code>false</code> without reading if count &lt; <code>0</code> or &gt; <code>maxAllowed</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void WriteIdStringPairs&lt;T&gt;(RocketBinaryWriter writer, IReadOnlyCollection&lt;KeyValuePair&lt;long, T&gt;&gt; entries, Func&lt;T, string&gt; toString)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Writes count-prefixed <code>(Int64, String)</code> pairs (<code>null</code> entries writes count <code>0</code>; <code>null</code> values write <code>string.Empty</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool ReadIdStringPairs(RocketBinaryReader reader, int maxAllowed, Action&lt;long, string&gt; onEntry)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Reads count-prefixed <code>(Int64, String)</code> pairs, invoking <code>onEntry</code> for each. Returns <code>false</code> without reading if count &lt; <code>0</code> or &gt; <code>maxAllowed</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="network-chunk-buffer">
+				<h2 id="network-chunk-buffer"><code>NetworkChunkBuffer</code></h2>
+				<p class="decl">public sealed class NetworkChunkBuffer &middot; Stationeers.ModKit &middot; src/Storage/NetworkChunkBuffer.cs</p>
+				<p>
+					Pure C# fixed-size string splitter and TTL-evicting reassembler for multi-packet network payloads.
+					Enforces a cap of 64 chunks per transfer, 256 concurrent pending transfers, and a 30-second
+					default inactivity TTL (with case-insensitive transfer keys) to prevent memory leaks when peers
+					disconnect mid-transfer.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="network-chunk-buffer-caption" class="table-wrapper">
+					<table>
+						<caption id="network-chunk-buffer-caption">NetworkChunkBuffer public members</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>const int ChunkSizeChars = 20000</code></td>
+								<td data-label="Returns"><code>int</code></td>
+								<td data-label="Behaviour">Maximum character length permitted in a single network chunk.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>int PendingCount { get; }</code></td>
+								<td data-label="Returns"><code>int</code></td>
+								<td data-label="Behaviour">Number of incomplete transfers currently buffered.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void Clear()</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Discards all buffered partial transfers.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>static List&lt;string&gt; Split(string text)</code></td>
+								<td data-label="Returns"><code>List&lt;string&gt;</code></td>
+								<td data-label="Behaviour">Splits <code>text</code> into chunks of at most <code>ChunkSizeChars</code> characters (null or empty input produces a single empty-string chunk).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryAdd(string key, int index, int count, string data, out string full)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Records chunk <code>index</code> of <code>count</code> using <code>DateTime.UtcNow.Ticks</code>. Evicts stale transfers (&gt; 30 s) and returns <code>true</code> with the reassembled string in <code>full</code> once all chunks arrive.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>bool TryAdd(string key, int index, int count, string data, long nowUtcTicks, out string full)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Deterministic-clock overload accepting an explicit UTC tick timestamp for unit tests and controlled TTL eviction.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>void EvictStale(long nowUtcTicks, long maxAgeTicks)</code></td>
+								<td data-label="Returns"><code>void</code></td>
+								<td data-label="Behaviour">Removes incomplete chunk buffers that have not received a chunk within <code>maxAgeTicks</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section aria-labelledby="native-dll-loader">
+				<h2 id="native-dll-loader"><code>NativeDllLoader</code></h2>
+				<p class="decl">public static class NativeDllLoader &middot; Stationeers.ModKit &middot; src/Storage/NativeDllLoader.cs</p>
+				<p>
+					Extracts embedded Windows x64 native DLLs (raw or <code>.gz</code> gzip-compressed) into a
+					versioned cache directory via atomic temporary-file replacement and loads them in dependency order
+					with Win32 <code>LoadLibraryW</code>.
+				</p>
+				<div tabindex="0" role="region" aria-labelledby="native-dll-loader-caption" class="table-wrapper">
+					<table>
+						<caption id="native-dll-loader-caption">NativeDllLoader public methods</caption>
+						<thead>
+							<tr>
+								<th scope="col">Signature</th>
+								<th scope="col">Returns</th>
+								<th scope="col">Behaviour</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>bool TryLoadEmbedded(Assembly assembly, string resourcePrefix, string cacheDirectory, IReadOnlyList&lt;string&gt; dllNamesInLoadOrder, bool gzipCompressed = false, Action&lt;string&gt; logWarning = null)</code></td>
+								<td data-label="Returns"><code>bool</code></td>
+								<td data-label="Behaviour">Extracts each embedded resource (<code>resourcePrefix + dllName</code>, plus <code>".gz"</code> when <code>gzipCompressed</code> is <code>true</code>) into <code>cacheDirectory</code> if missing or size-mismatched, then loads every DLL in order via <code>LoadLibraryW</code>. Returns <code>false</code> on non-Windows-x64 platforms, invalid arguments, missing resources, or Win32 load failures (reporting details to <code>logWarning</code>).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers Mod Kit &middot; Namespace <code>Stationeers.ModKit</code> &middot; MIT Licence</p>
+		</div>
+	</footer>
+	<script defer src="./search-index.js"></script>
+	<script defer src="./search.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-core.min.js" data-manual></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-clike.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-csharp.min.js"></script>
+	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-markup.min.js"></script>
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+			if (!window.Prism) {
+				return;
+			}
+			document.querySelectorAll("td:first-child > code").forEach(function (el) {
+				if (!el.querySelector("a") && !el.className) {
+					el.className = "language-csharp";
+				}
+			});
+			Prism.highlightAll();
+		});
+	</script>
+</body>
+</html>

@@ -18,6 +18,7 @@ public sealed class MainThreadFlushQueue<TKey> {
 	private readonly float _minIntervalSeconds;
 	private bool _hasFlushed;
 	private float _lastFlushTime;
+	private int _clearGeneration;
 
 	/// <summary>
 	/// Initialises a new queue with an optional minimum interval between throttled <see cref="Flush"/> calls.
@@ -60,8 +61,9 @@ public sealed class MainThreadFlushQueue<TKey> {
 		if (IsThrottled(currentTime)) {
 			return 0;
 		}
+		int generationBefore = _clearGeneration;
 		int flushed = Drain(handler);
-		if (flushed > 0) {
+		if (flushed > 0 && _clearGeneration == generationBefore) {
 			_lastFlushTime = currentTime;
 			_hasFlushed = true;
 		}
@@ -81,6 +83,7 @@ public sealed class MainThreadFlushQueue<TKey> {
 	/// Discards all pending keys and resets the flush throttle state.
 	/// </summary>
 	public void Clear() {
+		_clearGeneration++;
 		_pending.Clear();
 		_drainBuffer.Clear();
 		_hasFlushed = false;
@@ -108,12 +111,14 @@ public sealed class MainThreadFlushQueue<TKey> {
 			}
 		}
 		int count = _drainBuffer.Count;
-		try {
-			for (int i = 0; i < count; i++) {
-				handler(_drainBuffer[i]);
-			}
-		} finally {
-			_drainBuffer.Clear();
+		if (count == 0) {
+			return 0;
+		}
+		// Copy to a local snapshot so re-entrant Clear() or Flush() calls inside handler cannot corrupt iteration.
+		TKey[] snapshot = _drainBuffer.ToArray();
+		_drainBuffer.Clear();
+		for (int i = 0; i < snapshot.Length; i++) {
+			handler(snapshot[i]);
 		}
 		return count;
 	}
