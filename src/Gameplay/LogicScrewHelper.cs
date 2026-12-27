@@ -20,6 +20,23 @@ namespace Stationeers.ModKit;
 /// </summary>
 public static class LogicScrewHelper {
 	/// <summary>
+	/// Optional handler invoked when a <see cref="Labeller"/> interacts with a custom
+	/// <see cref="LogicUnitBase"/> device screw. Allows mods like Delightful Diegetics to open
+	/// a device picker on custom modded logic units without a compile-time dependency.
+	/// </summary>
+	public static Func<
+		LogicUnitBase,
+		Interactable,
+		Interaction,
+		bool,
+		Device,
+		IReadOnlyList<Device>,
+		bool,
+		Action<Device>,
+		Thing.DelayedActionInstance
+	> LabellerScrewHandler { get; set; }
+
+	/// <summary>
 	/// Cycles a screwdriver-configurable device slot across unique matching devices on
 	/// <paramref name="unit"/>'s input and output cable networks.
 	/// </summary>
@@ -39,12 +56,20 @@ public static class LogicScrewHelper {
 			ActionMessage = interactable != null ? interactable.ContextualName : string.Empty
 		};
 
-		if (!unit.IsAlive() || !IsHoldingAliveScrewdriver(interaction)) {
+		if (!unit.IsAlive()) {
 			return result.Fail(GameStrings.RequiresScrewdriver);
 		}
 
 		CableNetwork primaryNet = unit.InputNetwork1 ?? unit.DataCableNetwork;
 		List<TDevice> candidates = CollectNetworkDevices(primaryNet, unit.OutputNetwork1, filter);
+
+		if (TryHandleLabellerScrew(unit, interactable, interaction, doAction, current, candidates, allowClear, assign, onAssigned, out Thing.DelayedActionInstance handled)) {
+			return handled;
+		}
+
+		if (!IsHoldingAliveScrewdriver(interaction)) {
+			return result.Fail(GameStrings.RequiresScrewdriver);
+		}
 		if (candidates.Count == 0 && !allowClear) {
 			return result.Fail(GameStrings.LogicNoReadableDevices);
 		}
@@ -58,6 +83,39 @@ public static class LogicScrewHelper {
 
 		CommitDeviceSelection(unit, next, assign, onAssigned);
 		return result.Succeed();
+	}
+
+	private static bool TryHandleLabellerScrew<TDevice>(
+		LogicUnitBase unit,
+		Interactable interactable,
+		Interaction interaction,
+		bool doAction,
+		TDevice current,
+		List<TDevice> candidates,
+		bool allowClear,
+		Action<TDevice> assign,
+		Action onAssigned,
+		out Thing.DelayedActionInstance handled
+	) where TDevice : Device {
+		handled = null;
+		if (LabellerScrewHandler == null || interaction.SourceSlot?.Get() is not Labeller) {
+			return false;
+		}
+		List<Device> deviceCandidates = new(candidates.Count);
+		for (int i = 0; i < candidates.Count; i++) {
+			deviceCandidates.Add(candidates[i]);
+		}
+		handled = LabellerScrewHandler(
+			unit,
+			interactable,
+			interaction,
+			doAction,
+			current,
+			deviceCandidates,
+			allowClear,
+			chosen => CommitDeviceSelection(unit, chosen as TDevice, assign, onAssigned)
+		);
+		return handled != null;
 	}
 
 	private static bool IsHoldingAliveScrewdriver(Interaction interaction) =>

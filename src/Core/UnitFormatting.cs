@@ -97,6 +97,23 @@ public static class UnitFormatting {
 	}
 
 	/// <summary>
+	/// Formats a compact metric distance without spaces for narrow LCD readouts
+	/// (<c>2.4m</c>, <c>15m</c>, <c>1.3km</c>), returning empty for invalid/infinite values.
+	/// </summary>
+	public static string FormatDistanceCompact(float metres) {
+		if (float.IsNaN(metres) || float.IsInfinity(metres) || metres < 0f) {
+			return string.Empty;
+		}
+		if (metres < 10f) {
+			return string.Format(CultureInfo.InvariantCulture, "{0:0.0}m", metres);
+		}
+		if (metres < 1000f) {
+			return string.Format(CultureInfo.InvariantCulture, "{0:0}m", Math.Round(metres));
+		}
+		return string.Format(CultureInfo.InvariantCulture, "{0:0.0}km", metres / 1000f);
+	}
+
+	/// <summary>
 	/// Formats an IC10 logic value cleanly, omitting trailing decimal zeroes for whole numbers.
 	/// </summary>
 	public static string FormatLogicValue(double value) {
