@@ -25,6 +25,8 @@ public sealed class GeostationaryRelay {
 	private readonly long _relayReferenceId;
 	private readonly uint _seedSalt;
 	private readonly float _stormSignalPenalty;
+	private readonly float _minWattsToContact;
+	private readonly float _maxWattsToContact;
 	private readonly Action<string> _logInfo;
 	private readonly Action<string> _logWarning;
 
@@ -51,10 +53,13 @@ public sealed class GeostationaryRelay {
 	/// <summary>Unit world-space direction vector pointing toward the geostationary satellite.</summary>
 	public Vector3 WorldDirection { get; private set; } = ComputeDirection(135f, 52f);
 
+	/// <summary>Minimum dish wattage reaching the satellite required to interrogate and contact the relay.</summary>
+	public float MinimumWattsToContact { get; private set; }
+
 	/// <summary>Permanent non-trading contact registered in <see cref="TraderContact.AllStationContacts"/>.</summary>
 	public TraderContact ActiveContact { get; private set; }
 
-	/// <summary>Creates a geostationary relay instance with a unique synthetic contact ID and bearing seed salt.</summary>
+	/// <summary>Creates a geostationary relay instance with a unique synthetic contact ID, bearing seed salt, and contact power range.</summary>
 	public GeostationaryRelay(
 		string callsign,
 		long relayReferenceId,
@@ -62,6 +67,8 @@ public sealed class GeostationaryRelay {
 		float lockConeDegrees = 12f,
 		float lockedSignalThreshold = 0.25f,
 		float stormSignalPenalty = 0.55f,
+		float minWattsToContact = 250f,
+		float maxWattsToContact = 250f,
 		Action<string> logInfo = null,
 		Action<string> logWarning = null
 	) {
@@ -71,6 +78,9 @@ public sealed class GeostationaryRelay {
 		LockConeDegrees = lockConeDegrees;
 		LockedSignalThreshold = lockedSignalThreshold;
 		_stormSignalPenalty = stormSignalPenalty;
+		_minWattsToContact = Math.Max(1f, minWattsToContact);
+		_maxWattsToContact = Math.Max(_minWattsToContact, maxWattsToContact);
+		MinimumWattsToContact = _minWattsToContact;
 		_logInfo = logInfo;
 		_logWarning = logWarning;
 	}
@@ -90,25 +100,52 @@ public sealed class GeostationaryRelay {
 		lifecycle.TrackDisposable(GeostationaryRelayHost.Attach(this, harmony));
 	}
 
-	/// <summary>Initialises the deterministic sky bearing for the active world and injects the Comms contact.</summary>
+	/// <summary>Initialises the deterministic sky bearing and contact wattage for the active world and injects the Comms contact.</summary>
 	public void EnsureInitializedForWorld() {
 		int seed = ResolveWorldSeed();
 		ComputeBearingFromSeed(seed, _seedSalt, out float az, out float el);
 		AzimuthDegrees = az;
 		ElevationDegrees = el;
 		WorldDirection = ComputeDirection(az, el);
+		MinimumWattsToContact = ComputeMinimumWattsFromSeed(seed, _seedSalt, _minWattsToContact, _maxWattsToContact);
 		EnsureCommsContact();
 	}
 
 	/// <summary>Pure deterministic bearing derivation from a world seed and salt (elevation 32..72 deg, azimuth 0..359 deg).</summary>
 	public static void ComputeBearingFromSeed(int seed, uint seedSalt, out float azimuthDeg, out float elevationDeg) {
-		uint h = (uint)seed ^ seedSalt;
-		h = (h ^ (h >> 16)) * 0x85EBCA6Bu;
-		h = (h ^ (h >> 13)) * 0xC2B2AE35u;
-		h ^= h >> 16;
-
+		uint h = AvalancheHash(seed, seedSalt);
 		azimuthDeg = h % 360u;
 		elevationDeg = 32f + ((h >> 10) % 41u);
+	}
+
+	/// <summary>
+	/// Pure deterministic contact wattage derivation from a world seed and salt,
+	/// rounded to clean 5 W steps within [<paramref name="minWatts"/>, <paramref name="maxWatts"/>].
+	/// </summary>
+	public static float ComputeMinimumWattsFromSeed(int seed, uint seedSalt, float minWatts, float maxWatts) {
+		float lo = Math.Max(1f, minWatts);
+		float hi = Math.Max(lo, maxWatts);
+		float span = hi - lo;
+		if (span < 0.001f) {
+			return lo;
+		}
+
+		uint h = AvalancheHash(seed, seedSalt ^ 0xA5A5A5A5u);
+		if (span >= 5f) {
+			int stepCount = (int)Math.Floor(span / 5f);
+			int chosenStep = (int)(h % (uint)(stepCount + 1));
+			return lo + (chosenStep * 5f);
+		}
+
+		float fraction = (h & 0xFFFFu) / 65535f;
+		return (float)Math.Round(lo + (span * fraction), MidpointRounding.AwayFromZero);
+	}
+
+	private static uint AvalancheHash(int seed, uint salt) {
+		uint h = (uint)seed ^ salt;
+		h = (h ^ (h >> 16)) * 0x85EBCA6Bu;
+		h = (h ^ (h >> 13)) * 0xC2B2AE35u;
+		return h ^ (h >> 16);
 	}
 
 	/// <summary>Evaluates the strongest satellite lock signal (0..1) from any powered <see cref="SatelliteDish"/> on <paramref name="network"/>.</summary>
@@ -206,6 +243,7 @@ public sealed class GeostationaryRelay {
 	private void EnsureCommsContact() {
 		if (ActiveContact != null) {
 			ActiveContact.Angle = WorldDirection;
+			ActiveContact.MinimumWattsToContact = MinimumWattsToContact;
 			ActiveContact.EndLifetime = float.MaxValue;
 			ActiveContact.NetworkUpdateFlags = 0;
 			if (!TraderContact.AllStationContacts.Contains(ActiveContact)) {
@@ -228,7 +266,7 @@ public sealed class GeostationaryRelay {
 				EndLifetime = float.MaxValue,
 				WattsToResolve = 50f,
 				MinimumWattsToResolve = 1f,
-				MinimumWattsToContact = 250f,
+				MinimumWattsToContact = MinimumWattsToContact,
 				SecondsRequiredToContact = 5f,
 				NetworkUpdateFlags = 0
 			};
@@ -239,7 +277,7 @@ public sealed class GeostationaryRelay {
 			TraderContact.OnInitializedCall();
 			ActiveContact = contact;
 			_restoreLinkUntilTime = Time.unscaledTime + PostLoadRestoreWindowSeconds;
-			_logInfo?.Invoke($"Registered {Callsign} contact at Az {AzimuthDegrees:0.#} deg, El {ElevationDegrees:0.#} deg.");
+			_logInfo?.Invoke($"Registered {Callsign} contact at Az {AzimuthDegrees:0.#} deg, El {ElevationDegrees:0.#} deg ({MinimumWattsToContact:0} W).");
 		} catch (Exception ex) {
 			_logWarning?.Invoke($"Failed to register geostationary relay contact '{Callsign}': {ex.Message}");
 		}
@@ -247,15 +285,16 @@ public sealed class GeostationaryRelay {
 
 	private static int ResolveWorldSeed() {
 		string name = WorldManager.CurrentWorldName;
-		if (string.IsNullOrEmpty(name)) {
-			return 424242;
-		}
 		unchecked {
 			int hash = 23;
-			for (int i = 0; i < name.Length; i++) {
-				hash = (hash * 31) + name[i];
+			if (!string.IsNullOrEmpty(name)) {
+				for (int i = 0; i < name.Length; i++) {
+					hash = (hash * 31) + name[i];
+				}
+			} else {
+				hash = 424242;
 			}
-			return hash;
+			return (hash * 31) + WorldManager.Seed;
 		}
 	}
 

@@ -206,14 +206,19 @@
 								<td data-label="Summary">Unit world-space direction vector pointing toward the geostationary satellite.</td>
 							</tr>
 							<tr>
+								<td data-label="Signature"><code>public float MinimumWattsToContact { get; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Minimum dish wattage reaching the satellite required to interrogate and contact the relay.</td>
+							</tr>
+							<tr>
 								<td data-label="Signature"><code>public TraderContact ActiveContact { get; }</code></td>
 								<td data-label="Kind">Property</td>
 								<td data-label="Summary">Permanent non-trading contact registered in <code>TraderContact.AllStationContacts</code>.</td>
 							</tr>
 							<tr>
-								<td data-label="Signature"><code>public GeostationaryRelay( string callsign, long relayReferenceId, uint seedSalt, float lockConeDegrees = 12f, float lockedSignalThreshold = 0.25f, float stormSignalPenalty = 0.55f, Action&lt;string&gt; logInfo = null, Action&lt;string&gt; logWarning = null )</code></td>
+								<td data-label="Signature"><code>public GeostationaryRelay( string callsign, long relayReferenceId, uint seedSalt, float lockConeDegrees = 12f, float lockedSignalThreshold = 0.25f, float stormSignalPenalty = 0.55f, float minWattsToContact = 250f, float maxWattsToContact = 250f, Action&lt;string&gt; logInfo = null, Action&lt;string&gt; logWarning = null )</code></td>
 								<td data-label="Kind">Constructor</td>
-								<td data-label="Summary">Creates a geostationary relay instance with a unique synthetic contact ID and bearing seed salt.</td>
+								<td data-label="Summary">Creates a geostationary relay instance with a unique synthetic contact ID, bearing seed salt, and contact power range.</td>
 							</tr>
 							<tr>
 								<td data-label="Signature"><code>public void RegisterLifecycle(Harmony harmony, ModLifecycle lifecycle)</code></td>
@@ -223,12 +228,17 @@
 							<tr>
 								<td data-label="Signature"><code>public void EnsureInitializedForWorld()</code></td>
 								<td data-label="Kind">Method</td>
-								<td data-label="Summary">Initialises the deterministic sky bearing for the active world and injects the Comms contact.</td>
+								<td data-label="Summary">Initialises the deterministic sky bearing and contact wattage for the active world and injects the Comms contact.</td>
 							</tr>
 							<tr>
 								<td data-label="Signature"><code>public static void ComputeBearingFromSeed(int seed, uint seedSalt, out float azimuthDeg, out float elevationDeg)</code></td>
 								<td data-label="Kind">Method</td>
 								<td data-label="Summary">Pure deterministic bearing derivation from a world seed and salt (elevation 32..72 deg, azimuth 0..359 deg).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static float ComputeMinimumWattsFromSeed(int seed, uint seedSalt, float minWatts, float maxWatts)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Pure deterministic contact wattage derivation from a world seed and salt, rounded to clean 5 W steps within [<code>minWatts</code>, <code>maxWatts</code>].</td>
 							</tr>
 							<tr>
 								<td data-label="Signature"><code>public float EvaluateNetworkSignal(CableNetwork network, out SatelliteDish bestDish, out float bestAngleErrorDeg)</code></td>

@@ -1219,6 +1219,12 @@ window.DOCS_INDEX = [
     "summary": "Unit world-space direction vector pointing toward the geostationary satellite."
   },
   {
+    "title": "GeostationaryRelay.MinimumWattsToContact",
+    "page": "Gameplay",
+    "href": "./gameplay.html#geostationary-relay",
+    "summary": "Minimum dish wattage reaching the satellite required to interrogate and contact the relay."
+  },
+  {
     "title": "GeostationaryRelay.ActiveContact",
     "page": "Gameplay",
     "href": "./gameplay.html#geostationary-relay",
@@ -1228,7 +1234,7 @@ window.DOCS_INDEX = [
     "title": "GeostationaryRelay.GeostationaryRelay",
     "page": "Gameplay",
     "href": "./gameplay.html#geostationary-relay",
-    "summary": "Creates a geostationary relay instance with a unique synthetic contact ID and bearing seed salt."
+    "summary": "Creates a geostationary relay instance with a unique synthetic contact ID, bearing seed salt, and contact power range."
   },
   {
     "title": "GeostationaryRelay.RegisterLifecycle",
@@ -1240,13 +1246,19 @@ window.DOCS_INDEX = [
     "title": "GeostationaryRelay.EnsureInitializedForWorld",
     "page": "Gameplay",
     "href": "./gameplay.html#geostationary-relay",
-    "summary": "Initialises the deterministic sky bearing for the active world and injects the Comms contact."
+    "summary": "Initialises the deterministic sky bearing and contact wattage for the active world and injects the Comms contact."
   },
   {
     "title": "GeostationaryRelay.ComputeBearingFromSeed",
     "page": "Gameplay",
     "href": "./gameplay.html#geostationary-relay",
     "summary": "Pure deterministic bearing derivation from a world seed and salt (elevation 32..72 deg, azimuth 0..359 deg)."
+  },
+  {
+    "title": "GeostationaryRelay.ComputeMinimumWattsFromSeed",
+    "page": "Gameplay",
+    "href": "./gameplay.html#geostationary-relay",
+    "summary": "Pure deterministic contact wattage derivation from a world seed and salt, rounded to clean 5 W steps within [minWatts, maxWatts]."
   },
   {
     "title": "GeostationaryRelay.EvaluateNetworkSignal",
@@ -2027,5 +2039,23 @@ window.DOCS_INDEX = [
     "page": "Storage",
     "href": "./storage.html#world-sidecar-storage",
     "summary": "Copies any files matching searchPattern from sourceDir into destDir when absent in destDir (preserving untouched sidecar files during Save As)."
+  },
+  {
+    "title": "XmlSanitiser",
+    "page": "Storage",
+    "href": "./storage.html#xml-sanitiser",
+    "summary": "Sanitises user-entered text before XML serialisation so lone UTF-16 surrogates or XML 1.0 illegal control characters cannot cause XmlSerializer to throw and truncate world.xml."
+  },
+  {
+    "title": "XmlSanitiser.Sanitise",
+    "page": "Storage",
+    "href": "./storage.html#xml-sanitiser",
+    "summary": "Strips characters illegal in XML 1.0 (control characters other than tab, LF, CR; U\u002BFFFE/U\u002BFFFF; and unpaired UTF-16 surrogates) and optionally truncates to at most maxLength UTF-16 code units without splitting surrogate pairs."
+  },
+  {
+    "title": "XmlSanitiser.SanitiseLabel",
+    "page": "Storage",
+    "href": "./storage.html#xml-sanitiser",
+    "summary": "Sanitises a single-line display label by collapsing line breaks to spaces, trimming surrounding whitespace, stripping XML-illegal characters, and capping length safely."
   }
 ];

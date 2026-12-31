@@ -279,6 +279,11 @@
 								<td data-label="Type"><a href="./storage.html#world-sidecar-storage"><code>WorldSidecarStorage</code></a></td>
 								<td data-label="Summary">Helpers for storing mod sidecar files alongside the active Stationeers world save (outside <code>world.xml</code>), including atomic UTF-8 writes and Save As migration.</td>
 							</tr>
+							<tr>
+								<td data-label="Module"><a href="./storage.html">Storage</a></td>
+								<td data-label="Type"><a href="./storage.html#xml-sanitiser"><code>XmlSanitiser</code></a></td>
+								<td data-label="Summary">Sanitises user-entered text before XML serialisation so lone UTF-16 surrogates or XML 1.0 illegal control characters cannot cause <code>XmlSerializer</code> to throw and truncate <code>world.xml</code>.</td>
+							</tr>
 						</tbody>
 					</table>
 				</div>

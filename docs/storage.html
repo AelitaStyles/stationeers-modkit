@@ -38,12 +38,13 @@
 				<li><a href="#thing-state-store">ThingStateStore&lt;T&gt;</a></li>
 				<li><a href="#thing-state-store-2">ThingStateStore&lt;T&gt;.TryDecodeDelegate</a></li>
 				<li><a href="#world-sidecar-storage">WorldSidecarStorage</a></li>
+				<li><a href="#xml-sanitiser">XmlSanitiser</a></li>
 			</ul>
 		</aside>
 		<div class="page-content">
 			<section class="page-intro">
 				<h1 id="main-content" tabindex="-1">Storage</h1>
-				<p class="lead">Public API types in Storage (8 types).</p>
+				<p class="lead">Public API types in Storage (9 types).</p>
 			</section>
 			<section>
 				<h2 id="atomic-file-helper"><code>AtomicFileHelper</code></h2>
@@ -401,6 +402,29 @@
 								<td data-label="Signature"><code>public static void CopyUntouchedFiles(string sourceDir, string destDir, string searchPattern)</code></td>
 								<td data-label="Kind">Method</td>
 								<td data-label="Summary">Copies any files matching <code>searchPattern</code> from <code>sourceDir</code> into <code>destDir</code> when absent in <code>destDir</code> (preserving untouched sidecar files during Save As).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="xml-sanitiser"><code>XmlSanitiser</code></h2>
+				<p class="decl">public static class XmlSanitiser &middot; Stationeers.ModKit &middot; src/Storage/XmlSanitiser.cs</p>
+				<p>Sanitises user-entered text before XML serialisation so lone UTF-16 surrogates or XML 1.0 illegal control characters cannot cause <code>XmlSerializer</code> to throw and truncate <code>world.xml</code>.</p>
+				<div tabindex="0" role="region" aria-labelledby="xml-sanitiser-members" class="table-wrapper">
+					<table>
+						<caption id="xml-sanitiser-members">XmlSanitiser Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static string Sanitise(string input, int maxLength = -1)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Strips characters illegal in XML 1.0 (control characters other than tab, LF, CR; <code>U+FFFE</code>/<code>U+FFFF</code>; and unpaired UTF-16 surrogates) and optionally truncates to at most <code>maxLength</code> UTF-16 code units without splitting surrogate pairs.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string SanitiseLabel(string input, int maxLength)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Sanitises a single-line display label by collapsing line breaks to spaces, trimming surrounding whitespace, stripping XML-illegal characters, and capping length safely.</td>
 							</tr>
 						</tbody>
 					</table>

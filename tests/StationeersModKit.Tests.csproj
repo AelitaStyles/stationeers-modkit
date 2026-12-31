@@ -33,5 +33,6 @@
 		<Compile Include="../src/Storage/ThingStatePersistence.cs" Link="Production/Storage/ThingStatePersistence.cs" />
 		<Compile Include="../src/Storage/ThingStateStore.Pure.cs" Link="Production/Storage/ThingStateStore.Pure.cs" />
 		<Compile Include="../src/Storage/WorldSidecarStorage.cs" Link="Production/Storage/WorldSidecarStorage.cs" />
+		<Compile Include="../src/Storage/XmlSanitiser.cs" Link="Production/Storage/XmlSanitiser.cs" />
 	</ItemGroup>
 </Project>
