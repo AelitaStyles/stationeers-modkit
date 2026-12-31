@@ -232,7 +232,10 @@ public sealed class GeostationaryRelay {
 				SecondsRequiredToContact = 5f,
 				NetworkUpdateFlags = 0
 			};
-			TraderContact.AllStationContacts.Add(contact);
+			TraderContact.NewContacts.Remove(contact);
+			if (!TraderContact.AllStationContacts.Contains(contact)) {
+				TraderContact.AllStationContacts.Add(contact);
+			}
 			TraderContact.OnInitializedCall();
 			ActiveContact = contact;
 			_restoreLinkUntilTime = Time.unscaledTime + PostLoadRestoreWindowSeconds;
@@ -277,6 +280,11 @@ internal static class GeostationaryRelayHost {
 	private static readonly List<GeostationaryRelay> Relays = new();
 	private static readonly List<(MethodInfo Target, MethodInfo Patch)> AppliedPatches = new();
 	private static Harmony _patchedHarmony;
+
+	// Per-assembly thread-local stack avoids HarmonyX __state collisions when multiple
+	// source-importing mods define Stationeers.ModKit.GeostationaryRelayHost with the same FullName.
+	[ThreadStatic]
+	private static Stack<(GeostationaryRelay Relay, bool WasAttached)[]> _detachedStack;
 
 	public static IDisposable Attach(GeostationaryRelay relay, Harmony harmony) {
 		lock (Gate) {
@@ -344,20 +352,23 @@ internal static class GeostationaryRelayHost {
 		}
 	}
 
-	private static void DetachAllPrefix(out (GeostationaryRelay Relay, bool WasAttached)[] __state) {
+	private static void DetachAllPrefix() {
 		GeostationaryRelay[] relays = SnapshotRelays();
-		__state = new (GeostationaryRelay, bool)[relays.Length];
+		(GeostationaryRelay, bool)[] state = new (GeostationaryRelay, bool)[relays.Length];
 		for (int i = 0; i < relays.Length; i++) {
-			__state[i] = (relays[i], relays[i].TemporarilyDetachForSerialization());
+			state[i] = (relays[i], relays[i].TemporarilyDetachForSerialization());
 		}
+		_detachedStack ??= new Stack<(GeostationaryRelay, bool)[]>();
+		_detachedStack.Push(state);
 	}
 
-	private static void RestoreAllFinalizer((GeostationaryRelay Relay, bool WasAttached)[] __state) {
-		if (__state == null) {
+	private static void RestoreAllFinalizer() {
+		if (_detachedStack == null || _detachedStack.Count == 0) {
 			return;
 		}
-		for (int i = 0; i < __state.Length; i++) {
-			__state[i].Relay.RestoreAfterSerialization(__state[i].WasAttached);
+		(GeostationaryRelay Relay, bool WasAttached)[] state = _detachedStack.Pop();
+		for (int i = 0; i < state.Length; i++) {
+			state[i].Relay.RestoreAfterSerialization(state[i].WasAttached);
 		}
 	}
 

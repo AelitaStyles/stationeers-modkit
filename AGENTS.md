@@ -11,6 +11,7 @@
 - Never permanently cache negative cross-mod reflection checks; use `AssemblyProbe` (driven by `AppDomain.CurrentDomain.AssemblyLoad` with a `volatile bool` dirty flag; call `Dispose()` on plugin shutdown) or `SoftTypeProbe` (which automatically unsubscribes once its target type resolves) so newly loaded assemblies trigger a fresh probe without per-frame allocations.
 - Use `LaunchPadBooster.Networking.VersionValidators.SameMinor(mod)` directly for version validation; keep `src/Networking/` focused on genuinely missing LPB helpers such as `NetworkMessageExtensions.SendToPeers`.
 - Guard all runtime Harmony patches and type lookups against reflection/patching exceptions so optional third-party mod integrations fail softly.
+- Never use Harmony `__state` parameters in source-imported kit patch classes: HarmonyX keys `__state` locals by `DeclaringType.FullName` (not assembly-qualified name), so two mods importing the kit will clobber each other's `__state`. Use per-assembly `[ThreadStatic]` storage instead.
 
 ## Conventions
 - Tabs, file-scoped namespaces (`Stationeers.ModKit` / `Stationeers.ModKit.Networking`), `// SPDX-License-Identifier: MIT` header on `.cs` files, British English in comments/docs, concise XML `<summary>` docs on all public types and members.
