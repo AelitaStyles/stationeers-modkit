@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Audio | Stationeers Mod Kit</title>
+	<meta name="description" content="API reference for Audio in Stationeers Mod Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers Mod Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./core.html">Core</a></li>
+					<li><a href="./audio.html" aria-current="page">Audio</a></li>
+					<li><a href="./compat.html">Compat</a></li>
+					<li><a href="./gameplay.html">Gameplay</a></li>
+					<li><a href="./networking.html">Networking</a></li>
+					<li><a href="./storage.html">Storage</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<main class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#audio-mixer-helper">AudioMixerHelper</a></li>
+				<li><a href="#spatial-audio-helper">SpatialAudioHelper</a></li>
+				<li><a href="#spatial-audio-options">SpatialAudioOptions</a></li>
+				<li><a href="#world-acoustics">WorldAcoustics</a></li>
+			</ul>
+		</aside>
+		<div class="page-content">
+			<section class="page-intro">
+				<h1 id="main-content" tabindex="-1">Audio</h1>
+				<p class="lead">Public API types in Audio (4 types).</p>
+			</section>
+			<section>
+				<h2 id="audio-mixer-helper"><code>AudioMixerHelper</code></h2>
+				<p class="decl">public static class AudioMixerHelper &middot; Stationeers.ModKit &middot; src/Audio/AudioMixerHelper.cs</p>
+				<p>Resolves and caches Stationeers&#39; <code>Master</code>, <code>SFX</code>, <code>External</code>, and <code>Occluded</code> <code>AudioMixerGroup</code>s so custom audio sources honour volume sliders and occlusion effects. Call <code>Reset</code> on world unload to release stale mixer references.</p>
+				<div tabindex="0" role="region" aria-labelledby="audio-mixer-helper-members" class="table-wrapper">
+					<table>
+						<caption id="audio-mixer-helper-members">AudioMixerHelper Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static AudioMixerGroup Master</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Master mixer group, or <code>null</code> if unavailable.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static AudioMixerGroup Sfx</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Primary SFX mixer group (falling back to Master or StatusUpdates output).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static AudioMixerGroup External</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">External world audio mixer group, or <code>null</code> if unavailable.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static AudioMixerGroup Occluded</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Muffled/occluded mixer group (helmet/vacuum/wall occlusion), or <code>null</code> if unavailable.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool EnsureResolved()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Resolves Stationeers&#39; audio mixer groups if not already cached for the active <code>AudioManager</code>. Returns <code>true</code> once <code>Sfx</code> is available.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static AudioMixerGroup ResolveWorldGroup(bool occluded)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns the world-space mixer group for <code>occluded</code> playback (<code>Occluded</code> when occluded, otherwise <code>External</code>, <code>SFX</code>, or <code>Master</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void Reset()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Clears cached mixer group references on world unload or plugin shutdown.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="spatial-audio-helper"><code>SpatialAudioHelper</code></h2>
+				<p class="decl">public static class SpatialAudioHelper &middot; Stationeers.ModKit &middot; src/Audio/SpatialAudioHelper.cs</p>
+				<p>Headless-safe 3D one-shot spatial audio playback (with optional atmospheric pressure attenuation, wall occlusion, and Stationeers mixer routing) and spatial <code>AudioSource</code> configuration helpers.</p>
+				<div tabindex="0" role="region" aria-labelledby="spatial-audio-helper-members" class="table-wrapper">
+					<table>
+						<caption id="spatial-audio-helper-members">SpatialAudioHelper Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static AudioSource CreateLoopingSource( Transform parent, string name, SpatialAudioOptions options, AudioClip clip = null )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a child <code>GameObject</code> under <code>parent</code> with a configured looping 3D <code>AudioSource</code>. Returns <code>null</code> in headless mode.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static AudioSource ConfigureSpatialSource( AudioSource source, float minDistance = 1.5f, float maxDistance = 16f, bool loop = false, AudioMixerGroup mixerGroup = null )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Configures common 3D spatial properties on <code>source</code> (logarithmic rolloff, distance bounds, zero Doppler, play-on-awake disabled, loop flag, and optional mixer group).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void PlayOneShot( AudioClip clip, Vector3 position, float volume, float minDistance = 1.5f, float maxDistance = 16f, float pitchMin = 1f, float pitchMax = 1f, string objectName = &quot;ModKit_Sfx&quot;, AudioMixerGroup mixerGroup = null )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Plays a single 3D audio clip at <code>position</code> with optional pitch jitter and mixer routing.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void PlayRandom( AudioClip[] clips, Vector3 position, float volume, float minDistance = 1.5f, float maxDistance = 16f, float pitchMin = 1f, float pitchMax = 1f, string objectName = &quot;ModKit_Sfx&quot;, AudioMixerGroup mixerGroup = null )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Picks a random non-null clip from <code>clips</code> and plays it in 3D space.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool PlayWorldOneShot( AudioClip clip, Vector3 position, float baseVolume, float minDistance = 1.5f, float maxDistance = 16f, float pitchMin = 1f, float pitchMax = 1f, string objectName = &quot;ModKit_Sfx&quot; )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Plays a 3D world-space one-shot clip at <code>position</code> with world-audio readiness gating, distance culling, Stationeers atmospheric attenuation, wall occlusion, and <code>External</code>/<code>Occluded</code> mixer routing. Returns <code>true</code> when playback started.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="spatial-audio-options"><code>SpatialAudioOptions</code></h2>
+				<p class="decl">public sealed class SpatialAudioOptions &middot; Stationeers.ModKit &middot; src/Audio/SpatialAudioHelper.cs</p>
+				<p>Configuration options for <code>SpatialAudioHelper.CreateLoopingSource</code>.</p>
+				<div tabindex="0" role="region" aria-labelledby="spatial-audio-options-members" class="table-wrapper">
+					<table>
+						<caption id="spatial-audio-options-members">SpatialAudioOptions Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public float MinDistance { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Distance (metres) at which spatial attenuation starts.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public float MaxDistance { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Maximum audible distance (metres).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public float Volume { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Initial playback volume (<code>0..1</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public AudioMixerGroup MixerGroup { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Optional explicit mixer group (falls back to world external group when null).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Vector3 LocalPosition { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Optional local offset relative to the parent transform.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static SpatialAudioOptions CreateDefault(float minDistance = 1.5f, float maxDistance = 16f, float volume = 1f)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a standard 3D looping audio option set.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="world-acoustics"><code>WorldAcoustics</code></h2>
+				<p class="decl">public static class WorldAcoustics &middot; Stationeers.ModKit &middot; src/Audio/WorldAcoustics.cs</p>
+				<p>Evaluates Stationeers atmospheric pressure attenuation and <code>BlockSound</code> wall occlusion between a world sound source and a listener.</p>
+				<div tabindex="0" role="region" aria-labelledby="world-acoustics-members" class="table-wrapper">
+					<table>
+						<caption id="world-acoustics-members">WorldAcoustics Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public const float DefaultCutoffHz = ClearCutoffHz</code></td>
+								<td data-label="Kind">Constant</td>
+								<td data-label="Summary">Default unobstructed low-pass filter cutoff frequency.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void Evaluate( WorldGrid sourceGrid, Vector3 sourcePos, Vector3 listenerPos, out float volumeScale, out float targetCutoffHz )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Computes the atmospheric and line-of-sight volume multiplier and target low-pass cutoff between <code>sourcePos</code> and <code>listenerPos</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static float SampleAtmosphereFactor(WorldGrid grid)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Samples the normalised atmospheric pressure transmission factor (<code>0..1</code>) at <code>grid</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers Mod Kit &middot; MIT Licence &middot; Generated from source XML comments.</p>
+		</div>
+	</footer>
+	<script src="./search-index.js"></script>
+	<script src="./search.js"></script>
+</body>
+</html>

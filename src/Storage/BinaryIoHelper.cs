@@ -83,20 +83,17 @@ public static class BinaryIoHelper {
 		return result;
 	}
 
-	/// <summary>
-	/// Writes a count-prefixed sequence of <c>(Int64, Byte)</c> pairs to <paramref name="writer"/>,
-	/// encoding <c>null</c> as count zero.
-	/// </summary>
-	public static void WriteIdBytePairs<T>(
+	/// <summary>Writes a count-prefixed sequence of <c>(Int64, T)</c> pairs using <paramref name="writeValue"/>.</summary>
+	public static void WriteIdPairs<T>(
 		RocketBinaryWriter writer,
 		IReadOnlyCollection<KeyValuePair<long, T>> entries,
-		Func<T, byte> toByte
+		Action<RocketBinaryWriter, T> writeValue
 	) {
 		if (writer == null) {
 			throw new ArgumentNullException(nameof(writer));
 		}
-		if (toByte == null) {
-			throw new ArgumentNullException(nameof(toByte));
+		if (writeValue == null) {
+			throw new ArgumentNullException(nameof(writeValue));
 		}
 		if (entries == null) {
 			writer.WriteInt32(0);
@@ -105,22 +102,22 @@ public static class BinaryIoHelper {
 		writer.WriteInt32(entries.Count);
 		foreach (KeyValuePair<long, T> entry in entries) {
 			writer.WriteInt64(entry.Key);
-			writer.WriteByte(toByte(entry.Value));
+			writeValue(writer, entry.Value);
 		}
 	}
 
-	/// <summary>
-	/// Reads a count-prefixed sequence of <c>(Int64, Byte)</c> pairs from <paramref name="reader"/>,
-	/// invoking <paramref name="onEntry"/> for each pair. Returns <c>false</c> without reading pairs
-	/// when the count is negative or exceeds <paramref name="maxAllowed"/>.
-	/// </summary>
-	public static bool ReadIdBytePairs(
+	/// <summary>Reads a count-prefixed sequence of <c>(Int64, T)</c> pairs using <paramref name="readValue"/>.</summary>
+	public static bool ReadIdPairs<T>(
 		RocketBinaryReader reader,
 		int maxAllowed,
-		Action<long, byte> onEntry
+		Func<RocketBinaryReader, T> readValue,
+		Action<long, T> onEntry
 	) {
 		if (reader == null) {
 			throw new ArgumentNullException(nameof(reader));
+		}
+		if (readValue == null) {
+			throw new ArgumentNullException(nameof(readValue));
 		}
 		if (onEntry == null) {
 			throw new ArgumentNullException(nameof(onEntry));
@@ -131,11 +128,35 @@ public static class BinaryIoHelper {
 		}
 		for (int i = 0; i < count; i++) {
 			long id = reader.ReadInt64();
-			byte value = reader.ReadByte();
-			onEntry(id, value);
+			onEntry(id, readValue(reader));
 		}
 		return true;
 	}
+
+	/// <summary>
+	/// Writes a count-prefixed sequence of <c>(Int64, Byte)</c> pairs to <paramref name="writer"/>,
+	/// encoding <c>null</c> as count zero.
+	/// </summary>
+	public static void WriteIdBytePairs<T>(
+		RocketBinaryWriter writer,
+		IReadOnlyCollection<KeyValuePair<long, T>> entries,
+		Func<T, byte> toByte
+	) {
+		if (toByte == null) {
+			throw new ArgumentNullException(nameof(toByte));
+		}
+		WriteIdPairs(writer, entries, (w, value) => w.WriteByte(toByte(value)));
+	}
+
+	/// <summary>
+	/// Reads a count-prefixed sequence of <c>(Int64, Byte)</c> pairs from <paramref name="reader"/>,
+	/// invoking <paramref name="onEntry"/> for each pair. Returns <c>false</c> when out of range.
+	/// </summary>
+	public static bool ReadIdBytePairs(
+		RocketBinaryReader reader,
+		int maxAllowed,
+		Action<long, byte> onEntry
+	) => ReadIdPairs(reader, maxAllowed, static r => r.ReadByte(), onEntry);
 
 	/// <summary>
 	/// Writes a count-prefixed sequence of <c>(Int64, String)</c> pairs to <paramref name="writer"/>,
@@ -146,48 +167,71 @@ public static class BinaryIoHelper {
 		IReadOnlyCollection<KeyValuePair<long, T>> entries,
 		Func<T, string> toString
 	) {
-		if (writer == null) {
-			throw new ArgumentNullException(nameof(writer));
-		}
 		if (toString == null) {
 			throw new ArgumentNullException(nameof(toString));
 		}
-		if (entries == null) {
-			writer.WriteInt32(0);
-			return;
-		}
-		writer.WriteInt32(entries.Count);
-		foreach (KeyValuePair<long, T> entry in entries) {
-			writer.WriteInt64(entry.Key);
-			writer.WriteString(toString(entry.Value) ?? string.Empty);
-		}
+		WriteIdPairs(writer, entries, (w, value) => w.WriteString(toString(value) ?? string.Empty));
 	}
 
 	/// <summary>
 	/// Reads a count-prefixed sequence of <c>(Int64, String)</c> pairs from <paramref name="reader"/>,
-	/// invoking <paramref name="onEntry"/> for each pair. Returns <c>false</c> when the count is
-	/// negative or exceeds <paramref name="maxAllowed"/>.
+	/// invoking <paramref name="onEntry"/> for each pair. Returns <c>false</c> when out of range.
 	/// </summary>
 	public static bool ReadIdStringPairs(
 		RocketBinaryReader reader,
 		int maxAllowed,
 		Action<long, string> onEntry
+	) => ReadIdPairs(reader, maxAllowed, static r => r.ReadString() ?? string.Empty, onEntry);
+
+	/// <summary>Writes a count-prefixed list of <see cref="long"/> values, clamped to <paramref name="maxCount"/>.</summary>
+	public static void WriteInt64List(RocketBinaryWriter writer, IReadOnlyList<long> values, int maxCount) {
+		WriteBoundedList(writer, values, maxCount, static (w, v) => w.WriteInt64(v));
+	}
+
+	/// <summary>Reads a bounded count-prefixed list of <see cref="long"/> values.</summary>
+	public static List<long> ReadInt64List(RocketBinaryReader reader, int maxAllowed) =>
+		ReadBoundedList(reader, maxAllowed, static r => r.ReadInt64());
+
+	/// <summary>Writes a count-prefixed list of items using <paramref name="writeItem"/>, clamped to <paramref name="maxCount"/>.</summary>
+	public static void WriteBoundedList<T>(
+		RocketBinaryWriter writer,
+		IReadOnlyList<T> items,
+		int maxCount,
+		Action<RocketBinaryWriter, T> writeItem
+	) {
+		if (writer == null) {
+			throw new ArgumentNullException(nameof(writer));
+		}
+		if (writeItem == null) {
+			throw new ArgumentNullException(nameof(writeItem));
+		}
+		int count = items != null ? Math.Min(items.Count, Math.Max(0, maxCount)) : 0;
+		writer.WriteInt32(count);
+		for (int i = 0; i < count; i++) {
+			writeItem(writer, items[i]);
+		}
+	}
+
+	/// <summary>Reads a count-prefixed list of items using <paramref name="readItem"/>, returning an empty list when out of range.</summary>
+	public static List<T> ReadBoundedList<T>(
+		RocketBinaryReader reader,
+		int maxAllowed,
+		Func<RocketBinaryReader, T> readItem
 	) {
 		if (reader == null) {
 			throw new ArgumentNullException(nameof(reader));
 		}
-		if (onEntry == null) {
-			throw new ArgumentNullException(nameof(onEntry));
+		if (readItem == null) {
+			throw new ArgumentNullException(nameof(readItem));
 		}
 		int count = reader.ReadInt32();
-		if (count < 0 || count > maxAllowed) {
-			return false;
+		if (count <= 0 || count > maxAllowed) {
+			return new List<T>();
 		}
+		List<T> result = new(count);
 		for (int i = 0; i < count; i++) {
-			long id = reader.ReadInt64();
-			string value = reader.ReadString() ?? string.Empty;
-			onEntry(id, value);
+			result.Add(readItem(reader));
 		}
-		return true;
+		return result;
 	}
 }

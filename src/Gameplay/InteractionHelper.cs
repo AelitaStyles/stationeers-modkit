@@ -24,8 +24,6 @@ public interface IScrollCycleItem {
 /// held-item scroll cycling, and recursive inventory slot lookups.
 /// </summary>
 public static class InteractionHelper {
-	private const int MaxSlotTreeDepth = 16;
-
 	/// <summary>
 	/// Dispatches an <see cref="Interactable"/> state write on the simulation host via
 	/// <see cref="OnServer.Interact"/> or from a multiplayer client via <see cref="NetworkClient.Interact"/>.
@@ -75,7 +73,7 @@ public static class InteractionHelper {
 	}
 
 	private static bool IsScrollEligible(InventoryManager manager) {
-		return !GameManager.IsBatchMode
+		return !ModRuntime.IsHeadless
 			&& manager != null
 			&& (manager.ConstructionPanel == null || !manager.ConstructionPanel.IsVisible)
 			&& !KeyManager.GetButton(KeyMap.QuantityModifier);
@@ -102,46 +100,13 @@ public static class InteractionHelper {
 	/// backpack, containers) for the first occupant of type <typeparamref name="T"/> matching
 	/// <paramref name="predicate"/>.
 	/// </summary>
-	public static T FindInSlotTree<T>(Thing root, Func<T, bool> predicate = null) where T : DynamicThing {
-		if (!root.IsAlive() || root.Slots == null) {
-			return null;
-		}
-		for (int i = 0; i < root.Slots.Count; i++) {
-			T found = FindInSlotTree(root.Slots[i], predicate, MaxSlotTreeDepth);
-			if (found != null) {
-				return found;
-			}
-		}
-		return null;
-	}
+	public static T FindInSlotTree<T>(Thing root, Func<T, bool> predicate = null) where T : DynamicThing =>
+		InventoryTraversal.FindFirst(root, predicate);
 
 	/// <summary>
 	/// Recursively searches <paramref name="slot"/> and any nested container slots inside its occupant
 	/// for the first item of type <typeparamref name="T"/> matching <paramref name="predicate"/>.
 	/// </summary>
-	public static T FindInSlotTree<T>(Slot slot, Func<T, bool> predicate = null) where T : DynamicThing {
-		return FindInSlotTree(slot, predicate, MaxSlotTreeDepth);
-	}
-
-	private static T FindInSlotTree<T>(Slot slot, Func<T, bool> predicate, int remainingDepth) where T : DynamicThing {
-		if (slot == null || remainingDepth <= 0) {
-			return null;
-		}
-		DynamicThing occupant = slot.Get();
-		if (!occupant.IsAlive()) {
-			return null;
-		}
-		if (occupant is T match && (predicate == null || predicate(match))) {
-			return match;
-		}
-		if (occupant.Slots != null) {
-			for (int i = 0; i < occupant.Slots.Count; i++) {
-				T found = FindInSlotTree(occupant.Slots[i], predicate, remainingDepth - 1);
-				if (found != null) {
-					return found;
-				}
-			}
-		}
-		return null;
-	}
+	public static T FindInSlotTree<T>(Slot slot, Func<T, bool> predicate = null) where T : DynamicThing =>
+		InventoryTraversal.FindFirst(slot, predicate);
 }

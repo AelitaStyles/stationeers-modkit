@@ -5,363 +5,332 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="color-scheme" content="light dark">
 	<title>Overview | Stationeers Mod Kit</title>
-	<meta name="description" content="Source-only MSBuild package (net48) for Stationeers BepInEx and StationeersLaunchPad mods: lifecycle hooks, Thing lifetime guards, gameplay utilities, state stores, sidecar storage, binary I/O, audio acoustics, URL/access policy, soft mod compat, and LaunchPadBooster networking helpers.">
+	<meta name="description" content="Source-only MSBuild package (net48) for Stationeers BepInEx / StationeersLaunchPad mods: lifecycle hooks, Unity/Thing lifetime guards, singleton hosting, main-thread flush queues, Unity/slot/circuit/config helpers, persistence, binary I/O, formatting, soft cross-mod reflection/patching, and optional LaunchPadBooster peer dispatch.">
 	<link rel="stylesheet" href="./style.css">
 </head>
 <body>
 	<a class="skip-link" href="#main-content">Skip to main content</a>
-
 	<header class="site-header">
 		<div class="header-inner">
 			<a class="site-brand" href="./index.html">Stationeers Mod Kit</a>
 			<nav class="primary-nav" aria-label="Primary">
 				<ul>
 					<li><a href="./index.html" aria-current="page">Overview</a></li>
-					<li><a href="./lifecycle.html">Lifecycle</a></li>
-					<li><a href="./utilities.html">Core Utilities</a></li>
-					<li><a href="./storage-io.html">Storage &amp; I/O</a></li>
-					<li><a href="./audio-security.html">Audio &amp; Security</a></li>
-					<li><a href="./compat-networking.html">Compat &amp; Networking</a></li>
+					<li><a href="./core.html">Core</a></li>
+					<li><a href="./audio.html">Audio</a></li>
+					<li><a href="./compat.html">Compat</a></li>
+					<li><a href="./gameplay.html">Gameplay</a></li>
+					<li><a href="./networking.html">Networking</a></li>
+					<li><a href="./storage.html">Storage</a></li>
 				</ul>
 			</nav>
 		</div>
 	</header>
-
-	<main id="main-content" class="page-layout">
+	<main class="page-layout">
 		<aside class="page-toc" aria-label="On this page">
 			<p class="page-toc-title">On this page</p>
 			<ul>
+				<li><a href="#api-modules">API modules</a></li>
+				<li><a href="#msbuild-options">MSBuild options</a></li>
+				<li><a href="#usage">Usage</a></li>
 				<li><a href="#modules">Modules</a></li>
-				<li><a href="#installation">Installation</a></li>
-				<li><a href="#quick-start">Quick start</a></li>
+				<li><a href="#contributing">Contributing</a></li>
 			</ul>
 		</aside>
-
 		<div class="page-content">
 			<section class="page-intro">
-				<h1>Stationeers Mod Kit</h1>
-				<p class="lead">
-					MSBuild source package (<code>net48</code>, <code>LangVersion latest</code>) imported via
-					<code>.props</code>. Sources compile directly into your mod DLL with no extra Workshop dependency
-					or BepInEx assembly clashes.
-				</p>
+				<h1 id="main-content" tabindex="-1">Stationeers Mod Kit</h1>
+				<p class="lead">Source-only MSBuild package (<code>net48</code>) for Stationeers BepInEx / StationeersLaunchPad mods: lifecycle hooks, Unity/<code>Thing</code> lifetime guards, singleton hosting, main-thread flush queues, Unity/slot/circuit/config helpers, persistence, binary I/O, formatting, soft cross-mod reflection/patching, and optional <code>LaunchPadBooster</code> peer dispatch.</p>
 			</section>
-
-			<section aria-labelledby="modules">
-				<h2 id="modules">Modules</h2>
-				<div tabindex="0" role="region" aria-labelledby="modules-table-caption" class="table-wrapper">
+			<section>
+				<h2 id="api-modules">API modules</h2>
+				<div tabindex="0" role="region" aria-labelledby="modules-caption" class="table-wrapper">
 					<table>
-						<caption id="modules-table-caption">Public types in Stationeers Mod Kit and MSBuild inclusion rules</caption>
-						<thead>
-							<tr>
-								<th scope="col">Type</th>
-								<th scope="col">Namespace</th>
-								<th scope="col">Included</th>
-								<th scope="col">Purpose</th>
-							</tr>
-						</thead>
+						<caption id="modules-caption">Public types in Stationeers Mod Kit</caption>
+						<thead><tr><th scope="col">Module</th><th scope="col">Type</th><th scope="col">Summary</th></tr></thead>
 						<tbody>
 							<tr>
-								<td data-label="Type"><code><a href="./lifecycle.html#mod-lifecycle">ModLifecycle</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose">Per-mod registry for world, data-file, prefab, input-prefab, Stationpedia, and shutdown callbacks with exception isolation and automatic Harmony wiring.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#component-lookup"><code>ComponentLookup</code></a></td>
+								<td data-label="Summary">Unity-safe component lookup helpers using explicit <code>!= null</code> checks so destroyed Unity objects are never treated as live references.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./lifecycle.html#thing-lifetime">ThingLifetime</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose">Alive guards for <code>Thing</code>, <code>UnityEngine.Object</code>, and reflection objects; <code>TryFindAlive&lt;T&gt;</code>; <code>IsVisibleToCamera</code>; <code>SanitizeFloat</code>; ISO-8601 build timestamps.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#config-helper"><code>ConfigHelper</code></a></td>
+								<td data-label="Summary">Null-safe helpers for reading BepInEx <code>ConfigEntry&lt;T&gt;</code> values.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./lifecycle.html#singleton-host">SingletonHost&lt;T&gt;</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose">Lazy <code>DontDestroyOnLoad</code> <code>MonoBehaviour</code> host with <code>GetOrCreate</code>, <code>Destroy</code>, and external teardown tracking.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#cooldown-rate-limiter"><code>CooldownRateLimiter&lt;TKey&gt;</code></a></td>
+								<td data-label="Summary">Monotonic <code>Stopwatch</code>-backed per-key cooldown rate limiter with automatic stale-entry pruning.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./lifecycle.html#main-thread-flush-queue">MainThreadFlushQueue&lt;TKey&gt;</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose">Thread-safe, deduplicated queue for marshalling off-thread simulation/IC10 updates onto the Unity main thread with optional throttling.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#harmony-override-finder"><code>HarmonyOverrideFinder</code></a></td>
+								<td data-label="Summary">Discovers concrete subclass method overrides in an assembly for polymorphic Harmony patching.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#component-lookup">ComponentLookup</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose">Unity-safe <code>GetOrAdd&lt;T&gt;</code>, <code>FindInSelfOrChildren&lt;T&gt;</code>, and <code>FindBoxCollider</code> for <code>GameObject</code> and <code>Component</code>.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#key-label-formatter"><code>KeyLabelFormatter</code></a></td>
+								<td data-label="Summary">Formats Unity <code>KeyCode</code> values into short human-readable labels and queries modifier key state.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#interaction-helper">IScrollCycleItem</a></code> &amp; <code><a href="./utilities.html#interaction-helper">InteractionHelper</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
-								<td data-label="Purpose">Host/client interactable dispatch, held-item scroll cycling, passive tooltip appending, plain-string <code>DelayedActionFailure</code>, and recursive <code>FindInSlotTree&lt;T&gt;</code>.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#lifecycle-hook"><code>LifecycleHook</code></a></td>
+								<td data-label="Summary">Named Stationeers lifecycle phases managed by <code>ModLifecycle</code>.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#attack-interaction-helper">AttackInteractionHelper</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
-								<td data-label="Purpose"><code>Attack</code> position and back-side geometry checks, local-attacker detection, stackable consumption, and paint swatch lookups.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#main-thread-flush-queue"><code>MainThreadFlushQueue&lt;TKey&gt;</code></a></td>
+								<td data-label="Summary">Thread-safe, deduplicated queue for marshalling off-thread simulation or IC10 updates onto the Unity main thread for multiplayer broadcasts or visual refreshes, with optional flush throttling.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#door-control-helper">DoorControlHelper</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
-								<td data-label="Purpose">Server-authoritative idempotent <code>Door</code> open/lock syncing and teardown-safe unlocking by reference ID.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#mod-lifecycle"><code>ModLifecycle</code></a></td>
+								<td data-label="Summary">Per-mod lifecycle registry coordinating world unload, prefab cache reset, and plugin shutdown callbacks. Instantiate one per mod so independent mods never collide.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#inventory-traversal">InventoryTraversal</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
-								<td data-label="Purpose">Cycle-safe recursive inventory slot tree queries (<code>Any</code> and <code>Collect</code>) across hands, clothing, and nested containers.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#mod-runtime"><code>ModRuntime</code></a></td>
+								<td data-label="Summary">Runtime environment queries shared across Stationeers mods and kits.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#logic-screw-helper">LogicScrewHelper</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
-								<td data-label="Purpose">Screwdriver-terminal device cycling, cable-network device collection, candidate wrapping, and vanilla tooltip hints for custom <code>LogicUnitBase</code> devices.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#network-roles"><code>NetworkRoles</code></a></td>
+								<td data-label="Summary">Canonical multiplayer role checks for host, dedicated server, and remote client guards.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#circuit-holder-helper">CircuitHolderHelper</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
-								<td data-label="Purpose">Off-thread-safe <code>GetChip</code> / <code>TryGetChip</code> for seated <code>ProgrammableChip</code> lookup on <code>ICircuitHolder</code>.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#rpc-session-scope"><code>RpcSessionScope</code></a></td>
+								<td data-label="Summary">Thread-safe session generation guard for async tasks and multiplayer RPC responses, ensuring stale callbacks from a previous world or disconnected session are silently ignored after <code>Invalidate</code>.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#fabricator-firmware-tracker">FabricatorFirmwareTracker&lt;TFabricator&gt;</a></code> &amp; <code><a href="./utilities.html#diegetic-firmware-bridge">DiegeticFirmwareUploadBridge</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
-								<td data-label="Purpose">Per-fabricator firmware unlock state, timed flash sequences with optional Delightful Diegetics monitor overlays, save persistence, and MP join snapshots.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#singleton-host"><code>SingletonHost&lt;T&gt;</code></a></td>
+								<td data-label="Summary">Manages a lazy persistent <code>MonoBehaviour</code> singleton hosted on a <code>Object.DontDestroyOnLoad</code> <code>GameObject</code>.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#synthetic-comms-contact-helper">SyntheticCommsContactHelper</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Gameplay/</code>)</td>
-								<td data-label="Purpose"><code>ContactSlot</code> cloning, <code>SatelliteDish</code> post-load forward vector sync, and save/join detach-and-restore helpers for synthetic <code>TraderContact</code> entries.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#sliding-window-rate-limiter"><code>SlidingWindowRateLimiter&lt;TKey&gt;</code></a></td>
+								<td data-label="Summary">Monotonic <code>Stopwatch</code>-backed per-key sliding-window rate limiter allowing up to <code>MaxEventsPerWindow</code> events within <code>WindowTicks</code>, with stale-entry pruning.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#config-helper">ConfigHelper</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose">Null-safe <code>Read&lt;T&gt;</code> for BepInEx <code>ConfigEntry&lt;T&gt;</code> with fallback.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#stationeers-hash"><code>StationeersHash</code></a></td>
+								<td data-label="Summary">Pure C# signed 32-bit CRC32 hash matching Stationeers&#39; <code>Animator.StringToHash</code> and IC10 <code>HASH(&quot;...&quot;)</code> values without requiring a Unity runtime dependency.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#logic-payload-hash">LogicValueHelper</a></code>, <code><a href="./utilities.html#logic-payload-hash">PayloadEncoding</a></code> &amp; <code><a href="./utilities.html#logic-payload-hash">StationeersHash</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>, <code>src/Gameplay/</code>, <code>src/Storage/</code>)</td>
-								<td data-label="Purpose">IC10 <code>double</code>-to-<code>int</code> clamping, UTF-8 Base64 payload encoding, and pure C# CRC32 matching Stationeers <code>HASH("...")</code>.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#thing-lifetime"><code>ThingLifetime</code></a></td>
+								<td data-label="Summary">Lifetime guards, numeric sanitisation, and build timestamp parsing helpers shared across Stationeers mods.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./utilities.html#formatting-helpers">UnitFormatting</a></code> &amp; <code><a href="./utilities.html#formatting-helpers">KeyLabelFormatter</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Core/</code>)</td>
-								<td data-label="Purpose">Metric power, pressure, temperature, distance, logic, duration, and percentage formatters; compact <code>KeyCode</code> labels and key-held checks.</td>
+								<td data-label="Module"><a href="./core.html">Core</a></td>
+								<td data-label="Type"><a href="./core.html#unit-formatting"><code>UnitFormatting</code></a></td>
+								<td data-label="Summary">Pure C# metric unit and IC10 logic value formatters shared across Stationeers mods.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./storage-io.html#thing-state-persistence">ThingStatePersistence</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Storage/</code>)</td>
-								<td data-label="Purpose">Prefixed string and Base64 XML state (<code>WriteXml&lt;T&gt;</code> / <code>TryReadXml&lt;T&gt;</code>) embedded in <code>ThingSaveData.States</code>.</td>
+								<td data-label="Module"><a href="./audio.html">Audio</a></td>
+								<td data-label="Type"><a href="./audio.html#audio-mixer-helper"><code>AudioMixerHelper</code></a></td>
+								<td data-label="Summary">Resolves and caches Stationeers&#39; <code>Master</code>, <code>SFX</code>, <code>External</code>, and <code>Occluded</code> <code>AudioMixerGroup</code>s so custom audio sources honour volume sliders and occlusion effects. Call <code>Reset</code> on world unload to release stale mixer references.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./storage-io.html#thing-state-store">ThingStateStore&lt;T&gt;</a></code> &amp; <code><a href="./storage-io.html#thing-byte-setting-store">ThingByteSettingStore&lt;T&gt;</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Storage/</code>)</td>
-								<td data-label="Purpose">Thread-safe per-<code>Thing</code> state stores (string-encoded or byte-packed) with save persistence and multiplayer join snapshots.</td>
+								<td data-label="Module"><a href="./audio.html">Audio</a></td>
+								<td data-label="Type"><a href="./audio.html#spatial-audio-helper"><code>SpatialAudioHelper</code></a></td>
+								<td data-label="Summary">Headless-safe 3D one-shot spatial audio playback (with optional atmospheric pressure attenuation, wall occlusion, and Stationeers mixer routing) and spatial <code>AudioSource</code> configuration helpers.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./storage-io.html#world-sidecar-storage">WorldSidecarStorage</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Storage/</code>)</td>
-								<td data-label="Purpose">Sidecar save directory resolution beside <code>world.xml</code>, atomic UTF-8 file writes, and Save As file preservation.</td>
+								<td data-label="Module"><a href="./audio.html">Audio</a></td>
+								<td data-label="Type"><a href="./audio.html#spatial-audio-options"><code>SpatialAudioOptions</code></a></td>
+								<td data-label="Summary">Configuration options for <code>SpatialAudioHelper.CreateLoopingSource</code>.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./storage-io.html#binary-io-helper">BinaryIoHelper</a></code> &amp; <code><a href="./storage-io.html#network-chunk-buffer">NetworkChunkBuffer</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Storage/</code>)</td>
-								<td data-label="Purpose">Bounded byte-array, string-array, and ID-pair binary stream helpers plus fixed-size string chunk splitting and TTL-evicting reassembly.</td>
+								<td data-label="Module"><a href="./audio.html">Audio</a></td>
+								<td data-label="Type"><a href="./audio.html#world-acoustics"><code>WorldAcoustics</code></a></td>
+								<td data-label="Summary">Evaluates Stationeers atmospheric pressure attenuation and <code>BlockSound</code> wall occlusion between a world sound source and a listener.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./storage-io.html#native-dll-loader">NativeDllLoader</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Storage/</code>)</td>
-								<td data-label="Purpose">Atomic extraction and dependency-ordered Win32 <code>LoadLibraryW</code> loading for embedded x64 native DLLs (raw or gzip-compressed).</td>
+								<td data-label="Module"><a href="./compat.html">Compat</a></td>
+								<td data-label="Type"><a href="./compat.html#assembly-probe"><code>AssemblyProbe</code></a></td>
+								<td data-label="Summary">Tracks loaded <code>AppDomain</code> assemblies via <code>AppDomain.AssemblyLoad</code> so optional cross-mod reflection probes re-run if additional assemblies load later, without allocating an <code>Assembly</code> array on every check.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./audio-security.html#public-url-validator">PublicUrlValidator</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Security/</code>)</td>
-								<td data-label="Purpose">SSRF-safe HTTP/HTTPS URL validation, private/loopback/LAN IPv4 and IPv6 blocking, domain allow/denylists, and <code>.m3u</code>/<code>.pls</code> playlist extraction.</td>
+								<td data-label="Module"><a href="./compat.html">Compat</a></td>
+								<td data-label="Type"><a href="./compat.html#soft-api-bridge"><code>SoftApiBridge&lt;TMembers&gt;</code></a></td>
+								<td data-label="Summary">Thread-safe cached soft-reflection bridge that resolves an optional external API type via <code>SoftTypeProbe</code> and binds its reflection handles once into <code>TMembers</code>.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./audio-security.html#client-access-list">ClientAccessList</a></code> &amp; <code><a href="./audio-security.html#client-access-list">ClientAccessListXml</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Security/</code>)</td>
-								<td data-label="Purpose">XML-backed allow/deny lists matching Steam 64-bit IDs, exact IP addresses, and IPv4/IPv6 CIDR blocks.</td>
+								<td data-label="Module"><a href="./compat.html">Compat</a></td>
+								<td data-label="Type"><a href="./compat.html#soft-mod-compat"><code>SoftModCompat</code></a></td>
+								<td data-label="Summary">Zero-dependency reflection and Harmony patching helpers for optional third-party mod integrations.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./audio-security.html#server-policy-config">StreamPolicyMode</a></code> &amp; <code><a href="./audio-security.html#server-policy-config">ServerPolicyConfig</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Security/</code>)</td>
-								<td data-label="Purpose">BepInEx config binding, server-synced streaming policy overrides, paired whitelist/blacklist XML loading, and client IP parsing.</td>
+								<td data-label="Module"><a href="./compat.html">Compat</a></td>
+								<td data-label="Type"><a href="./compat.html#soft-type-probe"><code>SoftTypeProbe</code></a></td>
+								<td data-label="Summary">Cached soft-reflection presence and <code>Type</code> resolver for a single optional external type. Re-probes only when new assemblies load into the <code>AppDomain</code>, avoiding per-frame reflection.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./audio-security.html#pcm-ring-buffer">PcmRingBuffer</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Audio/</code>)</td>
-								<td data-label="Purpose">Thread-safe circular float PCM buffer supporting independent voice cursors and sample-locked multi-speaker DSP mix blocks.</td>
+								<td data-label="Module"><a href="./gameplay.html">Gameplay</a></td>
+								<td data-label="Type"><a href="./gameplay.html#attack-interaction-helper"><code>AttackInteractionHelper</code></a></td>
+								<td data-label="Summary">Helpers for <code>Attack</code> geometry, stackable item consumption, and paint swatch lookups.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./audio-security.html#spatial-audio-helper">SpatialAudioHelper</a></code> &amp; <code><a href="./audio-security.html#speaker-acoustics-helper">SpeakerAcousticsHelper</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Audio/</code>)</td>
-								<td data-label="Purpose">Headless-safe 3D one-shot audio playback, Master mixer routing, atmospheric pressure attenuation, wall occlusion, and <code>PassiveSpeaker</code> emitter setup.</td>
+								<td data-label="Module"><a href="./gameplay.html">Gameplay</a></td>
+								<td data-label="Type"><a href="./gameplay.html#circuit-holder-helper"><code>CircuitHolderHelper</code></a></td>
+								<td data-label="Summary">Off-thread-safe helpers for resolving seated <code>ProgrammableChip</code> instances and discovering reachable <code>ICircuitHolder</code> targets from a host computer or network.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./compat-networking.html#assembly-probe">AssemblyProbe</a></code>, <code><a href="./compat-networking.html#soft-type-probe">SoftTypeProbe</a></code> &amp; <code><a href="./compat-networking.html#soft-mod-compat">SoftModCompat</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit</code></td>
-								<td data-label="Included">Always (<code>src/Compat/</code>)</td>
-								<td data-label="Purpose"><code>AppDomain.AssemblyLoad</code> dirty-flag re-probing, auto-unsubscribing type resolution, exception-safe lookup across non-dynamic assemblies, and guarded Harmony patching.</td>
+								<td data-label="Module"><a href="./gameplay.html">Gameplay</a></td>
+								<td data-label="Type"><a href="./gameplay.html#door-control-helper"><code>DoorControlHelper</code></a></td>
+								<td data-label="Summary">Server-authoritative idempotent <code>Door</code> open and lock helpers for custom airlock and checkpoint controllers.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./compat-networking.html#network-message-extensions">NetworkMessageExtensions</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit.Networking</code></td>
-								<td data-label="Included">Unless <code>StationeersModKitNetworking=false</code></td>
-								<td data-label="Purpose"><code>SendToPeers</code>, <code>SendToPeersExcept</code>, and <code>SendToClientId</code> dispatch helpers for <code>LaunchPadBooster.Networking.INetworkMessage</code>.</td>
+								<td data-label="Module"><a href="./gameplay.html">Gameplay</a></td>
+								<td data-label="Type"><a href="./gameplay.html#geostationary-relay"><code>GeostationaryRelay</code></a></td>
+								<td data-label="Summary">Reusable per-world geostationary satellite relay injecting a permanent non-trading <code>TraderContact</code> into <code>ContactManager</code> and evaluating lock signal strength across powered <code>SatelliteDish</code> structures on a cable network.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./compat-networking.html#board-payload-message-base">BoardPayloadMessageBase&lt;TComponent&gt;</a></code> &amp; <code><a href="./compat-networking.html#stream-policy-message-base">StreamPolicyMessageBase</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit.Networking</code></td>
-								<td data-label="Included">Unless <code>StationeersModKitNetworking=false</code></td>
-								<td data-label="Purpose">Reusable base messages for length-bounded component payload sync and fail-closed server-to-client stream policy broadcast.</td>
+								<td data-label="Module"><a href="./gameplay.html">Gameplay</a></td>
+								<td data-label="Type"><a href="./gameplay.html#iscroll-cycle-item"><code>IScrollCycleItem</code></a></td>
+								<td data-label="Summary">Implemented by held items that cycle through presets via the mouse wheel when held in the active hand.</td>
 							</tr>
 							<tr>
-								<td data-label="Type"><code><a href="./compat-networking.html#thing-byte-sync-message">ThingByteSyncMessage</a></code> &amp; <code><a href="./compat-networking.html#held-item-validation">HeldItemValidation</a></code></td>
-								<td data-label="Namespace"><code>Stationeers.ModKit.Networking</code></td>
-								<td data-label="Included">Unless <code>StationeersModKitNetworking=false</code></td>
-								<td data-label="Purpose">Relaying single-byte per-<code>Thing</code> sync messages and server-side sender, range, held-prefab, and aim-vector validation.</td>
+								<td data-label="Module"><a href="./gameplay.html">Gameplay</a></td>
+								<td data-label="Type"><a href="./gameplay.html#interaction-helper"><code>InteractionHelper</code></a></td>
+								<td data-label="Summary">Shared helpers for custom <code>Thing.DelayedActionInstance</code> feedback, passive tooltips, held-item scroll cycling, and recursive inventory slot lookups.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./gameplay.html">Gameplay</a></td>
+								<td data-label="Type"><a href="./gameplay.html#inventory-traversal"><code>InventoryTraversal</code></a></td>
+								<td data-label="Summary">Cycle-safe recursive slot traversal helpers for scanning a <code>Thing</code>&#39;s inventory hierarchy (hands, uniform, backpack, belt, pockets, and nested containers).</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./gameplay.html">Gameplay</a></td>
+								<td data-label="Type"><a href="./gameplay.html#logic-screw-helper"><code>LogicScrewHelper</code></a></td>
+								<td data-label="Summary">Shared screwdriver-terminal cycling and cable-network device lookup helpers for custom <code>LogicUnitBase</code> devices.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./gameplay.html">Gameplay</a></td>
+								<td data-label="Type"><a href="./gameplay.html#logic-value-helper"><code>LogicValueHelper</code></a></td>
+								<td data-label="Summary">Safe numeric conversion helpers for IC10 logic callbacks.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./gameplay.html">Gameplay</a></td>
+								<td data-label="Type"><a href="./gameplay.html#synthetic-comms-contact-helper"><code>SyntheticCommsContactHelper</code></a></td>
+								<td data-label="Summary">Shared helpers for synthetic non-trading <code>TraderContact</code> entries and <code>SatelliteDish</code> post-load pose synchronisation.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./networking.html">Networking</a></td>
+								<td data-label="Type"><a href="./networking.html#board-payload-message-base"><code>BoardPayloadMessageBase&lt;TComponent&gt;</code></a></td>
+								<td data-label="Summary">Shared base for state-sync messages targeting a <code>Component</code> on a <code>Thing</code> identified by <code>ReferenceId</code> and carrying a bounded string <code>Payload</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./networking.html">Networking</a></td>
+								<td data-label="Type"><a href="./networking.html#held-item-validation"><code>HeldItemValidation</code></a></td>
+								<td data-label="Summary">Server-side authority and vector sanitisation helpers for client-to-server handheld item and weapon action messages.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./networking.html">Networking</a></td>
+								<td data-label="Type"><a href="./networking.html#network-message-extensions"><code>NetworkMessageExtensions</code></a></td>
+								<td data-label="Summary">Convenience dispatch helpers for <code>INetworkMessage</code> types registered with <code>LaunchPadBooster</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./networking.html">Networking</a></td>
+								<td data-label="Type"><a href="./networking.html#thing-byte-sync-message"><code>ThingByteSyncMessage</code></a></td>
+								<td data-label="Summary">Shared base for <code>INetworkMessage</code> types that synchronise a single sanitised <code>byte</code> property keyed by a <code>Thing</code>&#39;s <code>ReferenceId</code>, relaying changes to other connected peers when processed on the server.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./storage.html">Storage</a></td>
+								<td data-label="Type"><a href="./storage.html#atomic-file-helper"><code>AtomicFileHelper</code></a></td>
+								<td data-label="Summary">Atomic file-write helpers using unique sibling temporary files and atomic replace/move fallback.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./storage.html">Storage</a></td>
+								<td data-label="Type"><a href="./storage.html#binary-io-helper"><code>BinaryIoHelper</code></a></td>
+								<td data-label="Summary">Bounded binary read/write helpers for Stationeers <code>RocketBinaryWriter</code> and <code>RocketBinaryReader</code> streams.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./storage.html">Storage</a></td>
+								<td data-label="Type"><a href="./storage.html#payload-encoding"><code>PayloadEncoding</code></a></td>
+								<td data-label="Summary">Compact UTF-8 Base64 encoding helpers for delimiter-separated save and network payloads.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./storage.html">Storage</a></td>
+								<td data-label="Type"><a href="./storage.html#thing-byte-setting-store"><code>ThingByteSettingStore&lt;T&gt;</code></a></td>
+								<td data-label="Summary">Thread-safe per-<code>Thing.ReferenceId</code> store for compact byte-packed settings, backed by <code>ThingStatePersistence</code> for saves and <code>BinaryIoHelper</code> for multiplayer join snapshots.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./storage.html">Storage</a></td>
+								<td data-label="Type"><a href="./storage.html#thing-state-persistence"><code>ThingStatePersistence</code></a></td>
+								<td data-label="Summary">Persists mod metadata inside vanilla or third-party <code>ThingSaveData.States</code> using a prefixed <code>InteractableState</code> entry (Stationeers ignores unmatched state names).</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./storage.html">Storage</a></td>
+								<td data-label="Type"><a href="./storage.html#thing-state-store"><code>ThingStateStore&lt;T&gt;</code></a></td>
+								<td data-label="Summary">Stationeers persistence (<code>ThingStatePersistence</code>) and multiplayer join-snapshot (<code>BinaryIoHelper</code>) methods for <code>ThingStateStore&lt;T&gt;</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./storage.html">Storage</a></td>
+								<td data-label="Type"><a href="./storage.html#thing-state-store-2"><code>ThingStateStore&lt;T&gt;.TryDecodeDelegate</code></a></td>
+								<td data-label="Summary">Parser delegate decoding a persisted string back into <code>T</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Module"><a href="./storage.html">Storage</a></td>
+								<td data-label="Type"><a href="./storage.html#world-sidecar-storage"><code>WorldSidecarStorage</code></a></td>
+								<td data-label="Summary">Helpers for storing mod sidecar files alongside the active Stationeers world save (outside <code>world.xml</code>), including atomic UTF-8 writes and Save As migration.</td>
 							</tr>
 						</tbody>
 					</table>
 				</div>
 			</section>
-
-			<section aria-labelledby="installation">
-				<h2 id="installation">Installation</h2>
-				<p>
-					Clone <code>stationeers-modkit</code> beside your mod repository (or pass
-					<code>-p:StationeersModKitDir=/path/to/stationeers-modkit</code>):
-				</p>
-				<pre><code class="language-plaintext">projects/
-├── stationeers-modkit/
-│   ├── StationeersModKit.props
-│   └── src/
-└── my-stationeers-mod/
-    └── MyMod.csproj</code></pre>
-
-				<p>
-					Import <code>StationeersModKit.props</code> in your <code>.csproj</code> with a
-					<code>BeforeBuild</code> existence check:
-				</p>
-				<pre><code class="language-xml">&lt;Project Sdk="Microsoft.NET.Sdk"&gt;
-	&lt;PropertyGroup&gt;
-		&lt;TargetFramework&gt;net48&lt;/TargetFramework&gt;
-		&lt;LangVersion&gt;latest&lt;/LangVersion&gt;
-		&lt;StationeersModKitDir Condition="'$(StationeersModKitDir)' == ''"&gt;../stationeers-modkit&lt;/StationeersModKitDir&gt;
-	&lt;/PropertyGroup&gt;
-
-	&lt;Import Project="$(StationeersModKitDir)/StationeersModKit.props"
-	        Condition="Exists('$(StationeersModKitDir)/StationeersModKit.props')" /&gt;
-
-	&lt;Target Name="CheckStationeersModKit" BeforeTargets="BeforeBuild"&gt;
-		&lt;Error Condition="!Exists('$(StationeersModKitDir)/StationeersModKit.props')"
-		       Text="Could not find StationeersModKit at '$(StationeersModKitDir)'. Clone stationeers-modkit beside this repo or pass -p:StationeersModKitDir=/path/to/stationeers-modkit." /&gt;
-	&lt;/Target&gt;
-&lt;/Project&gt;</code></pre>
-
-				<h3>Opting out of networking helpers</h3>
-				<p>
-					Types under <code>src/Networking/</code> reference <code>LaunchPadBooster.Networking</code>.
-					Client-only mods without a <code>LaunchPadBooster</code> reference can set
-					<code>StationeersModKitNetworking</code> to <code>false</code> <em>above</em> the
-					<code>&lt;Import&gt;</code> line (evaluated at import time):
-				</p>
-				<pre><code class="language-xml">&lt;PropertyGroup&gt;
-	&lt;StationeersModKitDir Condition="'$(StationeersModKitDir)' == ''"&gt;../stationeers-modkit&lt;/StationeersModKitDir&gt;
+			<section>
+				<h2 id="msbuild-options">MSBuild options</h2>
+				<div tabindex="0" role="region" aria-labelledby="props-caption" class="table-wrapper">
+					<table>
+						<caption id="props-caption">MSBuild properties for Stationeers Mod Kit</caption>
+						<thead><tr><th scope="col">Property</th><th scope="col">Default</th><th scope="col">Notes</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Property"><code>StationeersModKitNetworking</code></td>
+								<td data-label="Default"><code>false</code></td>
+								<td data-label="Notes">Optional MSBuild property in StationeersModKit.props.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="usage">Usage</h2>
+				<p>Import in your mod&#39;s <code>.csproj</code>:</p>
+<pre><code>&lt;Import Project=&quot;../stationeers-modkit/StationeersModKit.props&quot; /&gt;
+</code></pre>
+				<p>Client-only mods without a <code>LaunchPadBooster</code> reference can omit the networking helpers by setting this above the <code>&lt;Import&gt;</code>:</p>
+<pre><code>&lt;PropertyGroup&gt;
 	&lt;StationeersModKitNetworking&gt;false&lt;/StationeersModKitNetworking&gt;
 &lt;/PropertyGroup&gt;
-
-&lt;Import Project="$(StationeersModKitDir)/StationeersModKit.props"
-        Condition="Exists('$(StationeersModKitDir)/StationeersModKit.props')" /&gt;</code></pre>
-			</section>
-
-			<section aria-labelledby="quick-start">
-				<h2 id="quick-start">Quick start</h2>
-				<pre><code class="language-csharp">using BepInEx;
-using HarmonyLib;
-using LaunchPadBooster;
-using LaunchPadBooster.Networking;
-using Stationeers.ModKit;
-using Stationeers.ModKit.Networking;
-
-namespace ExampleMod;
-
-[BepInPlugin(PluginGuid, PluginName, PluginVersion)]
-public sealed class ExamplePlugin : BaseUnityPlugin {
-	public const string PluginGuid = "uk.example.stationeers.examplemod";
-	public const string PluginName = "Example Mod";
-	public const string PluginVersion = "1.2.0";
-
-	internal static readonly ModLifecycle Lifecycle = new();
-	private Harmony _harmony;
-
-	private void Awake() {
-		var boosterMod = new Mod(PluginGuid, PluginVersion);
-		boosterMod.Networking.Required = true;
-		boosterMod.Networking.VersionValidator = VersionValidators.SameMinor(boosterMod);
-
-		Lifecycle.OnPrefabsLoaded(MyPrefabs.Register);
-		Lifecycle.OnClearWorld(MyCache.ClearSession);
-		Lifecycle.OnClearPrefabs(MyPrefabs.Reset);
-		Lifecycle.OnShutdown(() =&gt; _harmony?.UnpatchSelf());
-
-		_harmony = new Harmony(PluginGuid);
-		_harmony.PatchAll();
-		Lifecycle.Patch(_harmony, ex =&gt; Logger.LogError($"Lifecycle callback failed: {ex}"));
-	}
-
-	private void OnDestroy() {
-		Lifecycle.RunShutdown(ex =&gt; Logger.LogError($"Shutdown callback failed: {ex}"));
-		Lifecycle.Clear();
-	}
-}</code></pre>
+</code></pre>
+				<p>&gt; For Major.Minor multiplayer version validation, use <code>LaunchPadBooster.Networking.VersionValidators.SameMinor(mod)</code> directly.</p>
+				<h2 id="modules">Modules</h2>
+				<ul>
+					<li><strong>Core (<code>src/Core/</code>)</strong>: <code>ModLifecycle</code> (<code>ModLifecycle.cs</code>, <code>ModLifecycle.Harmony.cs</code>), <code>ThingLifetime</code> (<code>ThingLifetime.cs</code>, <code>ThingLifetime.Pure.cs</code>), <code>SingletonHost&lt;T&gt;</code>, <code>MainThreadFlushQueue&lt;TKey&gt;</code>, <code>ComponentLookup</code>, <code>ConfigHelper</code>, <code>UnitFormatting</code>, <code>KeyLabelFormatter</code>, and <code>StationeersHash</code>.</li>
+					<li><strong>Gameplay (<code>src/Gameplay/</code>)</strong>: <code>IScrollCycleItem</code> &amp; <code>InteractionHelper</code>, <code>AttackInteractionHelper</code>, <code>DoorControlHelper</code>, <code>InventoryTraversal</code>, <code>LogicScrewHelper</code>, <code>LogicValueHelper</code>, <code>CircuitHolderHelper</code>, <code>FabricatorFirmwareTracker&lt;TFabricator&gt;</code>, <code>DiegeticFirmwareUploadBridge</code>, and <code>SyntheticCommsContactHelper</code>.</li>
+					<li><strong>Storage &amp; I/O (<code>src/Storage/</code>)</strong>: <code>PayloadEncoding</code>, <code>ThingStatePersistence</code>, <code>ThingStateStore&lt;T&gt;</code> (<code>ThingStateStore.cs</code>, <code>ThingStateStore.Pure.cs</code>), <code>ThingByteSettingStore&lt;T&gt;</code>, <code>WorldSidecarStorage</code>, <code>BinaryIoHelper</code>, <code>NetworkChunkBuffer</code>, and <code>NativeDllLoader</code>.</li>
+					<li><strong>Audio (<code>src/Audio/</code>)</strong>: <code>PcmRingBuffer</code>, <code>SpatialAudioHelper</code>, and <code>SpeakerAcousticsHelper</code>.</li>
+					<li><strong>Security (<code>src/Security/</code>)</strong>: <code>PublicUrlValidator</code>, <code>ClientAccessList</code> (<code>ClientAccessListXml</code>), and <code>ServerPolicyConfig</code> (<code>StreamPolicyMode</code>).</li>
+					<li><strong>Compat (<code>src/Compat/</code>)</strong>: <code>AssemblyProbe</code>, <code>SoftTypeProbe</code>, and <code>SoftModCompat</code> (<code>AppDomain.AssemblyLoad</code>-driven zero-allocation re-probing, exception-safe lookup across non-dynamic assemblies, and guarded runtime Harmony patching).</li>
+					<li><strong>Networking (<code>src/Networking/</code>, opt-out via <code>StationeersModKitNetworking=false</code>)</strong>: <code>NetworkMessageExtensions</code> (<code>SendToPeers</code>, <code>SendToPeersExcept</code>, <code>SendToClientId</code>), <code>BoardPayloadMessageBase&lt;T&gt;</code>, <code>StreamPolicyMessageBase</code>, <code>ThingByteSyncMessage</code>, and <code>HeldItemValidation</code>.</li>
+				</ul>
+				<h2 id="contributing">Contributing</h2>
+				<p>AI tools are used for C# coding assistance only; design, review, and in-game testing are human-led.</p>
 			</section>
 		</div>
 	</main>
-
 	<footer class="site-footer">
 		<div class="footer-inner">
-			<p>Stationeers Mod Kit &middot; Namespace <code>Stationeers.ModKit</code> &middot; MIT Licence</p>
+			<p>Stationeers Mod Kit &middot; MIT Licence &middot; Generated from source XML comments.</p>
 		</div>
 	</footer>
-	<script defer src="./search-index.js"></script>
-	<script defer src="./search.js"></script>
-	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-core.min.js" data-manual></script>
-	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-clike.min.js"></script>
-	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-csharp.min.js"></script>
-	<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.30.0/components/prism-markup.min.js"></script>
-	<script>
-		document.addEventListener("DOMContentLoaded", function () {
-			if (!window.Prism) {
-				return;
-			}
-			document.querySelectorAll("td:first-child > code").forEach(function (el) {
-				if (!el.querySelector("a") && !el.className) {
-					el.className = "language-csharp";
-				}
-			});
-			Prism.highlightAll();
-		});
-	</script>
+	<script src="./search-index.js"></script>
+	<script src="./search.js"></script>
 </body>
 </html>

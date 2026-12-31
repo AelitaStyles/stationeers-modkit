@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Core | Stationeers Mod Kit</title>
+	<meta name="description" content="API reference for Core in Stationeers Mod Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers Mod Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./core.html" aria-current="page">Core</a></li>
+					<li><a href="./audio.html">Audio</a></li>
+					<li><a href="./compat.html">Compat</a></li>
+					<li><a href="./gameplay.html">Gameplay</a></li>
+					<li><a href="./networking.html">Networking</a></li>
+					<li><a href="./storage.html">Storage</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<main class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#component-lookup">ComponentLookup</a></li>
+				<li><a href="#config-helper">ConfigHelper</a></li>
+				<li><a href="#cooldown-rate-limiter">CooldownRateLimiter&lt;TKey&gt;</a></li>
+				<li><a href="#harmony-override-finder">HarmonyOverrideFinder</a></li>
+				<li><a href="#key-label-formatter">KeyLabelFormatter</a></li>
+				<li><a href="#lifecycle-hook">LifecycleHook</a></li>
+				<li><a href="#main-thread-flush-queue">MainThreadFlushQueue&lt;TKey&gt;</a></li>
+				<li><a href="#mod-lifecycle">ModLifecycle</a></li>
+				<li><a href="#mod-runtime">ModRuntime</a></li>
+				<li><a href="#network-roles">NetworkRoles</a></li>
+				<li><a href="#rpc-session-scope">RpcSessionScope</a></li>
+				<li><a href="#singleton-host">SingletonHost&lt;T&gt;</a></li>
+				<li><a href="#sliding-window-rate-limiter">SlidingWindowRateLimiter&lt;TKey&gt;</a></li>
+				<li><a href="#stationeers-hash">StationeersHash</a></li>
+				<li><a href="#thing-lifetime">ThingLifetime</a></li>
+				<li><a href="#unit-formatting">UnitFormatting</a></li>
+			</ul>
+		</aside>
+		<div class="page-content">
+			<section class="page-intro">
+				<h1 id="main-content" tabindex="-1">Core</h1>
+				<p class="lead">Public API types in Core (16 types).</p>
+			</section>
+			<section>
+				<h2 id="component-lookup"><code>ComponentLookup</code></h2>
+				<p class="decl">public static class ComponentLookup &middot; Stationeers.ModKit &middot; src/Core/ComponentLookup.cs</p>
+				<p>Unity-safe component lookup helpers using explicit <code>!= null</code> checks so destroyed Unity objects are never treated as live references.</p>
+				<div tabindex="0" role="region" aria-labelledby="component-lookup-members" class="table-wrapper">
+					<table>
+						<caption id="component-lookup-members">ComponentLookup Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static T GetOrAdd&lt;T&gt;(GameObject owner) where T : Component</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns the existing <code>T</code> component on <code>owner</code>, or attaches and returns a new one. Returns <code>null</code> when <code>owner</code> is null or destroyed.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static T GetOrAdd&lt;T&gt;(Component owner) where T : Component</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns the existing <code>T</code> component on <code>owner</code>&#39;s <code>GameObject</code>, or attaches and returns a new one. Returns <code>null</code> when <code>owner</code> is null or destroyed.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static T FindInSelfOrChildren&lt;T&gt;(GameObject owner, bool includeInactive = true) where T : Component</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Searches <code>owner</code> and then its child hierarchy for the first <code>T</code> component. Returns <code>null</code> when <code>owner</code> is null or destroyed.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static T FindInSelfOrChildren&lt;T&gt;(Component owner, bool includeInactive = true) where T : Component</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Searches <code>owner</code>&#39;s <code>GameObject</code> and then its child hierarchy for the first <code>T</code> component. Returns <code>null</code> when <code>owner</code> is null or destroyed.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static BoxCollider FindBoxCollider(GameObject owner)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Searches <code>owner</code> and its child hierarchy (including inactive children) for a <code>BoxCollider</code>. Returns <code>null</code> when <code>owner</code> is null or destroyed.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static BoxCollider FindBoxCollider(Component owner)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Searches <code>owner</code>&#39;s <code>GameObject</code> and its child hierarchy (including inactive children) for a <code>BoxCollider</code>. Returns <code>null</code> when <code>owner</code> is null or destroyed.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="config-helper"><code>ConfigHelper</code></h2>
+				<p class="decl">public static class ConfigHelper &middot; Stationeers.ModKit &middot; src/Core/ConfigHelper.cs</p>
+				<p>Null-safe helpers for reading BepInEx <code>ConfigEntry&lt;T&gt;</code> values.</p>
+				<div tabindex="0" role="region" aria-labelledby="config-helper-members" class="table-wrapper">
+					<table>
+						<caption id="config-helper-members">ConfigHelper Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static T Read&lt;T&gt;(ConfigEntry&lt;T&gt; entry, T fallback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>entry.Value</code> when <code>entry</code> is bound, or <code>fallback</code> otherwise.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="cooldown-rate-limiter"><code>CooldownRateLimiter&lt;TKey&gt;</code></h2>
+				<p class="decl">public sealed class CooldownRateLimiter&lt;TKey&gt; &middot; Stationeers.ModKit &middot; src/Core/RateLimiters.cs</p>
+				<p>Monotonic <code>Stopwatch</code>-backed per-key cooldown rate limiter with automatic stale-entry pruning.</p>
+				<div tabindex="0" role="region" aria-labelledby="cooldown-rate-limiter-members" class="table-wrapper">
+					<table>
+						<caption id="cooldown-rate-limiter-members">CooldownRateLimiter&lt;TKey&gt; Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public long MinIntervalTicks</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Minimum elapsed <code>Stopwatch</code> ticks required between accepted events for the same key.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public long StaleEntryTicks</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Age threshold in <code>Stopwatch</code> ticks after which idle entries are pruned.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public int PruneThreshold</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Entry count at which stale pruning triggers.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public int TrackedCount</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Current number of tracked keys held in memory.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public CooldownRateLimiter( double minIntervalSeconds, double staleEntrySeconds = 60.0, int pruneThreshold = 64, IEqualityComparer&lt;TKey&gt; comparer = null )</code></td>
+								<td data-label="Kind">Constructor</td>
+								<td data-label="Summary">Creates a cooldown rate limiter using seconds converted to monotonic <code>Stopwatch</code> ticks.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool TryAcquire(TKey key)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Attempts to accept an event for <code>key</code> at the current monotonic timestamp.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool TryAcquire(TKey key, long nowTicks)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> and records <code>nowTicks</code> when <code>key</code> has exceeded <code>MinIntervalTicks</code> since its previous accepted event.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Clear()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Clears all tracked timestamps (call on world teardown).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="harmony-override-finder"><code>HarmonyOverrideFinder</code></h2>
+				<p class="decl">public static class HarmonyOverrideFinder &middot; Stationeers.ModKit &middot; src/Core/HarmonyOverrideFinder.cs</p>
+				<p>Discovers concrete subclass method overrides in an assembly for polymorphic Harmony patching.</p>
+				<div tabindex="0" role="region" aria-labelledby="harmony-override-finder-members" class="table-wrapper">
+					<table>
+						<caption id="harmony-override-finder-members">HarmonyOverrideFinder Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static IEnumerable&lt;MethodBase&gt; FindConcreteOverrides&lt;TBase&gt;(string methodName, Type[] parameterTypes)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Yields every concrete, non-abstract implementation of <code>methodName</code> matching <code>parameterTypes</code> declared on <code>TBase</code> or any assignable subclass in <code>TBase</code>&#39;s assembly.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="key-label-formatter"><code>KeyLabelFormatter</code></h2>
+				<p class="decl">public static class KeyLabelFormatter &middot; Stationeers.ModKit &middot; src/Core/KeyLabelFormatter.cs</p>
+				<p>Formats Unity <code>KeyCode</code> values into short human-readable labels and queries modifier key state.</p>
+				<div tabindex="0" role="region" aria-labelledby="key-label-formatter-members" class="table-wrapper">
+					<table>
+						<caption id="key-label-formatter-members">KeyLabelFormatter Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static string FormatKeyName(KeyCode key)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns a compact display label for <code>key</code> (normalising left/right modifier keys).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsShiftHeld()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> when either Shift key is currently held on a non-headless client.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsKeyHeld(KeyCode key)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> when <code>key</code> is currently held on a non-headless client, treating <code>KeyCode.LeftShift</code> as matching either Shift key.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="lifecycle-hook"><code>LifecycleHook</code></h2>
+				<p class="decl">public enum LifecycleHook &middot; Stationeers.ModKit &middot; src/Core/ModLifecycle.cs</p>
+				<p>Named Stationeers lifecycle phases managed by <code>ModLifecycle</code>.</p>
+				<div tabindex="0" role="region" aria-labelledby="lifecycle-hook-members" class="table-wrapper">
+					<table>
+						<caption id="lifecycle-hook-members">LifecycleHook Values</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>ClearWorld = 0</code></td>
+								<td data-label="Kind">Value</td>
+								<td data-label="Summary">Invoked from <code>WorldManager.ClearWorld</code> postfix.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>ClearPrefabs = 1</code></td>
+								<td data-label="Kind">Value</td>
+								<td data-label="Summary">Invoked from <code>Prefab.Clear</code> postfix.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>PrefabsLoaded = 2</code></td>
+								<td data-label="Kind">Value</td>
+								<td data-label="Summary">Invoked when <code>Prefab.OnPrefabsLoaded</code> fires.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>BeforeLoadDataFiles = 3</code></td>
+								<td data-label="Kind">Value</td>
+								<td data-label="Summary">Invoked from <code>WorldManager.BeforeLoadDataFiles</code> prefix.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>AfterLoadDataFiles = 4</code></td>
+								<td data-label="Kind">Value</td>
+								<td data-label="Summary">Invoked from <code>WorldManager.AfterLoadDataFiles</code> postfix.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>BeforePopulateInputPrefabs = 5</code></td>
+								<td data-label="Kind">Value</td>
+								<td data-label="Summary">Invoked from <code>InputPrefabs.PopulateList</code> prefix.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>InputPrefabsPopulated = 6</code></td>
+								<td data-label="Kind">Value</td>
+								<td data-label="Summary">Invoked from <code>InputPrefabs.PopulateList</code> postfix.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>BeforeStationpediaInitialize = 7</code></td>
+								<td data-label="Kind">Value</td>
+								<td data-label="Summary">Invoked from <code>Stationpedia.Initialize</code> prefix.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>WorldLoading = 8</code></td>
+								<td data-label="Kind">Value</td>
+								<td data-label="Summary">Invoked from <code>XmlSaveLoad.LoadWorld</code> prefix.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>WorldSaving = 9</code></td>
+								<td data-label="Kind">Value</td>
+								<td data-label="Summary">Invoked from <code>XmlSaveLoad.GetWorldData</code> postfix.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>Shutdown = 10</code></td>
+								<td data-label="Kind">Value</td>
+								<td data-label="Summary">Invoked on permanent plugin teardown in reverse registration order.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="main-thread-flush-queue"><code>MainThreadFlushQueue&lt;TKey&gt;</code></h2>
+				<p class="decl">public sealed class MainThreadFlushQueue&lt;TKey&gt; &middot; Stationeers.ModKit &middot; src/Core/MainThreadFlushQueue.cs</p>
+				<p>Thread-safe, deduplicated queue for marshalling off-thread simulation or IC10 updates onto the Unity main thread for multiplayer broadcasts or visual refreshes, with optional flush throttling.</p>
+				<div tabindex="0" role="region" aria-labelledby="main-thread-flush-queue-members" class="table-wrapper">
+					<table>
+						<caption id="main-thread-flush-queue-members">MainThreadFlushQueue&lt;TKey&gt; Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public MainThreadFlushQueue(float minIntervalSeconds = 0f)</code></td>
+								<td data-label="Kind">Constructor</td>
+								<td data-label="Summary">Initialises a new queue with an optional minimum interval between throttled <code>Flush</code> calls.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool HasPending</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Returns <code>true</code> when at least one key is waiting to be flushed.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Enqueue(TKey key)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Marks <code>key</code> as pending flush. Safe to call from any thread; duplicates coalesce.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public int Flush(float currentTime, Action&lt;TKey&gt; handler)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Drains all pending keys and invokes <code>handler</code> for each on the calling thread, respecting the configured minimum flush interval relative to <code>currentTime</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public int FlushAll(Action&lt;TKey&gt; handler)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Immediately drains all pending keys and invokes <code>handler</code> for each.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Clear()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Discards all pending keys and resets the flush throttle state.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="mod-lifecycle"><code>ModLifecycle</code></h2>
+				<p class="decl">public sealed partial class ModLifecycle &middot; Stationeers.ModKit &middot; src/Core/ModLifecycle.Commands.cs, src/Core/ModLifecycle.cs, src/Core/ModLifecycle.GameHooks.cs, src/Core/ModLifecycle.Harmony.cs</p>
+				<p>Per-mod lifecycle registry coordinating world unload, prefab cache reset, and plugin shutdown callbacks. Instantiate one per mod so independent mods never collide.</p>
+				<div tabindex="0" role="region" aria-labelledby="mod-lifecycle-members" class="table-wrapper">
+					<table>
+						<caption id="mod-lifecycle-members">ModLifecycle Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public bool RegisterConsoleCommand(string key, CommandBase command)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a Stationeers console command with <code>CommandLine</code> (if not already present) and tracks its key for automatic removal on <code>Clear</code> or <code>Dispose</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void On(LifecycleHook hook, Action callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers <code>callback</code> for the specified <code>hook</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public T TrackDisposable&lt;T&gt;(T disposable) where T : class, IDisposable</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a tracked <code>IDisposable</code> to be disposed in reverse order during <code>RunShutdown</code> or <code>Dispose</code>, returning it unchanged for inline use.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Run(LifecycleHook hook, Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes all callbacks registered for <code>hook</code>, forwarding any exceptions to <code>onError</code> so one failing callback never blocks subsequent callbacks.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnClearWorld(Action callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a callback invoked during <code>RunClearWorld</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnClearPrefabs(Action callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a callback invoked during <code>RunClearPrefabs</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnPrefabsLoaded(Action callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a callback invoked during <code>RunPrefabsLoaded</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnBeforeLoadDataFiles(Action callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a callback invoked during <code>RunBeforeLoadDataFiles</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnAfterLoadDataFiles(Action callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a callback invoked during <code>RunAfterLoadDataFiles</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnBeforePopulateInputPrefabs(Action callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a callback invoked during <code>RunBeforePopulateInputPrefabs</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnInputPrefabsPopulated(Action callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a callback invoked during <code>RunInputPrefabsPopulated</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnBeforeStationpediaInitialize(Action callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a callback invoked during <code>RunBeforeStationpediaInitialize</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnWorldLoading(Action callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a callback invoked during <code>RunWorldLoading</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnWorldSaving(Action callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a callback invoked during <code>RunWorldSaving</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnShutdown(Action callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a callback invoked during <code>RunShutdown</code> in reverse registration order.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void RunClearWorld(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes all world-clear callbacks in registration order.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void RunClearPrefabs(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes all prefab-clear callbacks in registration order.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void RunPrefabsLoaded(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes all prefabs-loaded callbacks in registration order.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void RunBeforeLoadDataFiles(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes all before-load-data-files callbacks in registration order.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void RunAfterLoadDataFiles(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes all after-load-data-files callbacks in registration order.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void RunBeforePopulateInputPrefabs(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes all before-populate-input-prefabs callbacks in registration order.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void RunInputPrefabsPopulated(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes all input-prefabs-populated callbacks in registration order.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void RunBeforeStationpediaInitialize(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes all <code>Stationpedia.Initialize</code> prefix callbacks in registration order.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void RunWorldLoading(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes all <code>XmlSaveLoad.LoadWorld</code> prefix callbacks in registration order.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void RunWorldSaving(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes all <code>XmlSaveLoad.GetWorldData</code> postfix callbacks in registration order.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void RunShutdown(Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes all shutdown callbacks and disposes tracked <code>IDisposable</code> instances in reverse registration order, forwarding any exceptions to <code>onError</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Clear()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Removes all registered lifecycle callbacks from this instance and detaches it from Harmony dispatch.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Dispose()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Disposes any remaining tracked <code>IDisposable</code> instances, detaches Harmony and command registrations, and clears all callbacks.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnGenerateRecipeList(Action&lt;DynamicThingRecipeComparable&gt; callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a prefix callback invoked whenever <code>DynamicThingRecipeComparable.GenerateRecipieList</code> runs so custom recipes and retirements survive fabricator reloads.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void OnCustomColorChanged(Action&lt;Thing&gt; callback)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Registers a postfix callback invoked after any of the three <code>Thing.SetCustomColor</code> overloads (<code>(bool)</code>, <code>(int, bool)</code>, or <code>(ColorSwatch)</code>) runs on a <code>Thing</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Patch(Harmony harmony, Action&lt;Exception&gt; onError = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Wires <code>WorldManager.ClearWorld</code>, <code>Prefab.Clear</code>, <code>WorldManager.BeforeLoadDataFiles</code>, <code>WorldManager.AfterLoadDataFiles</code>, <code>InputPrefabs.PopulateList</code>, <code>Stationpedia.Initialize</code>, <code>XmlSaveLoad.LoadWorld</code>, <code>XmlSaveLoad.GetWorldData</code>, and <code>Prefab.OnPrefabsLoaded</code> to dispatch lifecycle callbacks on this instance.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="mod-runtime"><code>ModRuntime</code></h2>
+				<p class="decl">public static class ModRuntime &middot; Stationeers.ModKit &middot; src/Core/ModRuntime.cs</p>
+				<p>Runtime environment queries shared across Stationeers mods and kits.</p>
+				<div tabindex="0" role="region" aria-labelledby="mod-runtime-members" class="table-wrapper">
+					<table>
+						<caption id="mod-runtime-members">ModRuntime Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsHeadless</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary"><code>true</code> when running on a headless/dedicated server where visuals, audio, and UI must be skipped.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="network-roles"><code>NetworkRoles</code></h2>
+				<p class="decl">public static class NetworkRoles &middot; Stationeers.ModKit &middot; src/Core/NetworkRoles.cs</p>
+				<p>Canonical multiplayer role checks for host, dedicated server, and remote client guards.</p>
+				<div tabindex="0" role="region" aria-labelledby="network-roles-members" class="table-wrapper">
+					<table>
+						<caption id="network-roles-members">NetworkRoles Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsRemoteClient</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary"><code>true</code> when running as a remote multiplayer client connected to another host.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsAuthoritative</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary"><code>true</code> when running authoritatively (single-player, listen-server host, or dedicated server).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="rpc-session-scope"><code>RpcSessionScope</code></h2>
+				<p class="decl">public sealed class RpcSessionScope &middot; Stationeers.ModKit &middot; src/Core/RpcSessionScope.cs</p>
+				<p>Thread-safe session generation guard for async tasks and multiplayer RPC responses, ensuring stale callbacks from a previous world or disconnected session are silently ignored after <code>Invalidate</code>.</p>
+				<div tabindex="0" role="region" aria-labelledby="rpc-session-scope-members" class="table-wrapper">
+					<table>
+						<caption id="rpc-session-scope-members">RpcSessionScope Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public int CurrentGeneration</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Current monotonic session generation token.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public int Invalidate()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Advances the session generation, invalidating all tokens captured before this call.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool IsCurrent(int generation)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> if <code>generation</code> still matches <code>CurrentGeneration</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool RunIfCurrent(int generation, Action action)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes <code>action</code> only when <code>generation</code> is still current.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool RunIfCurrent&lt;T&gt;(int generation, T arg, Action&lt;T&gt; action)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes <code>action</code> with <code>arg</code> only when <code>generation</code> is still current.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="singleton-host"><code>SingletonHost&lt;T&gt;</code></h2>
+				<p class="decl">public sealed class SingletonHost&lt;T&gt; where T : MonoBehaviour &middot; Stationeers.ModKit &middot; src/Core/SingletonHost.cs</p>
+				<p>Manages a lazy persistent <code>MonoBehaviour</code> singleton hosted on a <code>Object.DontDestroyOnLoad</code> <code>GameObject</code>.</p>
+				<div tabindex="0" role="region" aria-labelledby="singleton-host-members" class="table-wrapper">
+					<table>
+						<caption id="singleton-host-members">SingletonHost&lt;T&gt; Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public SingletonHost(string objectName, HideFlags hideFlags = HideFlags.None)</code></td>
+								<td data-label="Kind">Constructor</td>
+								<td data-label="Summary">Creates a host tracker that will instantiate a persistent <code>GameObject</code> named <code>objectName</code> when first requested.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public T Instance</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Currently alive host instance, or <code>null</code> if not created or destroyed.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool IsAlive</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Returns <code>true</code> when a host instance is currently alive.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public T GetOrCreate()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns the existing host instance, creating and persisting a new <code>GameObject</code> if needed.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Destroy()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Destroys the hosted <code>GameObject</code> if alive and clears the cached reference.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void NotifyDestroyed(T destroyed)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Clears the cached reference when <code>destroyed</code> is torn down externally.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="sliding-window-rate-limiter"><code>SlidingWindowRateLimiter&lt;TKey&gt;</code></h2>
+				<p class="decl">public sealed class SlidingWindowRateLimiter&lt;TKey&gt; &middot; Stationeers.ModKit &middot; src/Core/RateLimiters.cs</p>
+				<p>Monotonic <code>Stopwatch</code>-backed per-key sliding-window rate limiter allowing up to <code>MaxEventsPerWindow</code> events within <code>WindowTicks</code>, with stale-entry pruning.</p>
+				<div tabindex="0" role="region" aria-labelledby="sliding-window-rate-limiter-members" class="table-wrapper">
+					<table>
+						<caption id="sliding-window-rate-limiter-members">SlidingWindowRateLimiter&lt;TKey&gt; Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public int MaxEventsPerWindow</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Maximum number of accepted events per key inside one sliding window.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public long WindowTicks</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Duration of the sliding window in <code>Stopwatch</code> ticks.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public int TrackedCount</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Current number of tracked keys held in memory.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public SlidingWindowRateLimiter( int maxEventsPerWindow, double windowSeconds, int pruneThreshold = 64, IEqualityComparer&lt;TKey&gt; comparer = null )</code></td>
+								<td data-label="Kind">Constructor</td>
+								<td data-label="Summary">Creates a sliding-window rate limiter.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool TryAcquire(TKey key)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Attempts to accept an event for <code>key</code> at the current monotonic timestamp.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool TryAcquire(TKey key, long nowTicks)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> and records <code>nowTicks</code> when <code>key</code> has fewer than <code>MaxEventsPerWindow</code> events within the trailing <code>WindowTicks</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Clear()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Clears all tracked windows (call on world teardown).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="stationeers-hash"><code>StationeersHash</code></h2>
+				<p class="decl">public static class StationeersHash &middot; Stationeers.ModKit &middot; src/Core/StationeersHash.cs</p>
+				<p>Pure C# signed 32-bit CRC32 hash matching Stationeers&#39; <code>Animator.StringToHash</code> and IC10 <code>HASH(&quot;...&quot;)</code> values without requiring a Unity runtime dependency.</p>
+				<div tabindex="0" role="region" aria-labelledby="stationeers-hash-members" class="table-wrapper">
+					<table>
+						<caption id="stationeers-hash-members">StationeersHash Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static int Compute(string input)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Computes the Stationeers <code>HASH(&quot;...&quot;)</code> integer for <code>input</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="thing-lifetime"><code>ThingLifetime</code></h2>
+				<p class="decl">public static partial class ThingLifetime &middot; Stationeers.ModKit &middot; src/Core/ThingLifetime.cs, src/Core/ThingLifetime.Pure.cs</p>
+				<p>Lifetime guards, numeric sanitisation, and build timestamp parsing helpers shared across Stationeers mods.</p>
+				<div tabindex="0" role="region" aria-labelledby="thing-lifetime-members" class="table-wrapper">
+					<table>
+						<caption id="thing-lifetime-members">ThingLifetime Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsAlive(this Thing thing)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> when <code>thing</code> is still alive in Unity and has not been marked for destruction.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsAlive(this UnityEngine.Object obj)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> when <code>obj</code> is non-null and its underlying native Unity object has not been destroyed.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsAlive(object obj)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> when a reflection-held reference is non-null, not a destroyed <code>UnityEngine.Object</code>, and (if a <code>Thing</code>) not marked <code>BeingDestroyed</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void DestroyAsset&lt;T&gt;(ref T asset) where T : UnityEngine.Object</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Destroys a Unity <code>UnityEngine.Object</code> asset if non-null and clears the reference.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool TryFindAlive&lt;T&gt;(long referenceId, out T thing) where T : Thing</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Looks up a <code>Thing</code> of type <code>T</code> by <code>referenceId</code> and returns <code>true</code> only when it exists and is still alive.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsVisibleToCamera(this Thing thing, float maxDistance = 48f)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> when <code>thing</code> is alive, unoccluded, within <code>maxDistance</code> metres of <code>Camera.main</code>, and roughly in front of the camera.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static float SanitizeFloat(float value, float fallback, float min, float max)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>fallback</code> if <code>value</code> is <code>float.NaN</code> or infinite; otherwise clamps <code>value</code> to the inclusive range [<code>min</code>, <code>max</code>].</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static DateTime ParseBuildTime(string isoTimestamp)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Parses a UTC ISO-8601 build timestamp using <code>CultureInfo.InvariantCulture</code> and <code>DateTimeStyles.RoundtripKind</code>, returning <code>DateTime.MinValue</code> on failure.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string FormatLocalBuildTime(string isoTimestamp)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Parses a UTC ISO-8601 build timestamp and formats it in local time using ISO-8601 round-trip format.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="unit-formatting"><code>UnitFormatting</code></h2>
+				<p class="decl">public static class UnitFormatting &middot; Stationeers.ModKit &middot; src/Core/UnitFormatting.cs</p>
+				<p>Pure C# metric unit and IC10 logic value formatters shared across Stationeers mods.</p>
+				<div tabindex="0" role="region" aria-labelledby="unit-formatting-members" class="table-wrapper">
+					<table>
+						<caption id="unit-formatting-members">UnitFormatting Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static string FormatPowerWatts(float watts)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Formats electrical power in watts using clean human-scaled metric prefixes (<code>W</code>, <code>kW</code>, <code>MW</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string FormatPressureKpa(double kPa)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Formats a pressure reading in kilopascals with adaptive decimal precision.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string FormatPressureCompact(double kPa)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Formats a pressure reading compactly, scaling from <code>kPa</code> to <code>MPa</code> at 1000 kPa and above.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string FormatCelsiusFromKelvin(double kelvin)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Formats a Kelvin temperature into Celsius, or <code>&quot;-&quot;</code> when vacuum or invalid.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string FormatDistanceMetres(float metres)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Formats a distance in metres or kilometres with adaptive precision.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string FormatDistanceCompact(float metres)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Formats a compact metric distance without spaces for narrow LCD readouts (<code>2.4m</code>, <code>15m</code>, <code>1.3km</code>), returning empty for invalid/infinite values.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string FormatLogicValue(double value)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Formats an IC10 logic value cleanly, omitting trailing decimal zeroes for whole numbers.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string FormatDuration(double seconds)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Formats a duration in seconds as <code>mm:ss</code>, or <code>&quot;--:--&quot;</code> when invalid or negative.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string FormatPercent(double ratio01)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Formats a 0..1 ratio as a whole-number percentage clamped to 0..100%.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string FormatBytes(long bytes)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Formats a byte count using human-scaled IEC units (<code>B</code>, <code>KB</code>, <code>MB</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static string FormatFrequencyMHz(double mhz, int decimals = 1)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Formats a radio frequency in megahertz (e.g. <code>145.0 MHz</code> or <code>146.520 MHz</code>).</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers Mod Kit &middot; MIT Licence &middot; Generated from source XML comments.</p>
+		</div>
+	</footer>
+	<script src="./search-index.js"></script>
+	<script src="./search.js"></script>
+</body>
+</html>

@@ -14,6 +14,7 @@ namespace Stationeers.ModKit.Networking;
 /// </summary>
 public abstract class BoardPayloadMessageBase<TComponent> : INetworkMessage where TComponent : Component {
 	private bool _rejected;
+	private int _rejectedLength;
 
 	/// <summary>Reference ID of the target thing.</summary>
 	public long ReferenceId { get; set; }
@@ -48,16 +49,22 @@ public abstract class BoardPayloadMessageBase<TComponent> : INetworkMessage wher
 		string raw = reader.ReadString() ?? string.Empty;
 		if (raw.Length > MaxPayloadLength) {
 			_rejected = true;
+			_rejectedLength = raw.Length;
 			Payload = string.Empty;
 			return;
 		}
 		_rejected = false;
+		_rejectedLength = 0;
 		Payload = raw;
 	}
 
 	/// <summary>Resolves the target component and applies the payload (enforcing server feature gating).</summary>
 	public void Process(long clientId) {
-		if (_rejected || (!IsFeatureEnabled && NetworkManager.IsServer)) {
+		if (_rejected) {
+			OnRejected(clientId, _rejectedLength);
+			return;
+		}
+		if (!IsFeatureEnabled && NetworkManager.IsServer) {
 			return;
 		}
 		if (ThingLifetime.TryFindAlive(ReferenceId, out Thing thing)
@@ -65,6 +72,9 @@ public abstract class BoardPayloadMessageBase<TComponent> : INetworkMessage wher
 			ApplyToBoard(component, Payload, clientId);
 		}
 	}
+
+	/// <summary>Optional hook invoked when an oversized payload is rejected during deserialisation.</summary>
+	protected virtual void OnRejected(long clientId, int payloadLength) { }
 
 	/// <summary>Applies <paramref name="payload"/> to the resolved <paramref name="component"/>.</summary>
 	protected abstract void ApplyToBoard(TComponent component, string payload, long clientId);

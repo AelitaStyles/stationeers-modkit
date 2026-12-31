@@ -161,4 +161,55 @@ public sealed class ModKitUtilitiesTests {
 		cyclicB.Slots.Add(new Slot(cyclicA));
 		Assert.Null(InteractionHelper.FindInSlotTree<DynamicThing>(cyclicA, d => d.Tag == "missing"));
 	}
+
+	[Fact]
+	public void RpcSessionScope_InvalidatesStaleCallbacksAcrossSessions() {
+		var scope = new RpcSessionScope();
+		int gen1 = scope.CurrentGeneration;
+		int ran = 0;
+
+		Assert.True(scope.RunIfCurrent(gen1, () => ran++));
+		Assert.Equal(1, ran);
+
+		int gen2 = scope.Invalidate();
+		Assert.NotEqual(gen1, gen2);
+		Assert.False(scope.IsCurrent(gen1));
+		Assert.False(scope.RunIfCurrent(gen1, () => ran++));
+		Assert.Equal(1, ran);
+
+		string captured = null;
+		Assert.True(scope.RunIfCurrent(gen2, "ok", v => captured = v));
+		Assert.Equal("ok", captured);
+	}
+
+	[Fact]
+	public void BinaryIoHelper_RoundTripsBoundedListsAndInt64Lists() {
+		long[] ids = { 10L, 20L, 30L };
+		byte[] data;
+		using (var writer = new RocketBinaryWriter()) {
+			BinaryIoHelper.WriteInt64List(writer, ids, maxCount: 2);
+			BinaryIoHelper.WriteBoundedList(writer, new[] { "a", "b" }, maxCount: 10, static (w, s) => w.WriteString(s));
+			data = writer.ToArray();
+		}
+
+		using (var reader = new RocketBinaryReader(data)) {
+			Assert.Equal(new[] { 10L, 20L }, BinaryIoHelper.ReadInt64List(reader, maxAllowed: 8));
+			Assert.Equal(new[] { "a", "b" }, BinaryIoHelper.ReadBoundedList(reader, maxAllowed: 8, static r => r.ReadString()));
+		}
+
+		using (var reader = new RocketBinaryReader(data)) {
+			Assert.Empty(BinaryIoHelper.ReadInt64List(reader, maxAllowed: 1));
+		}
+	}
+
+	[Fact]
+	public void UnitFormatting_FormatsBytesDurationAndFrequency() {
+		Assert.Equal("512 B", UnitFormatting.FormatBytes(512));
+		Assert.Equal("2.5 KB", UnitFormatting.FormatBytes(2560));
+		Assert.Equal("1.5 MB", UnitFormatting.FormatBytes(1572864));
+		Assert.Equal("03:05", UnitFormatting.FormatDuration(185));
+		Assert.Equal("145.0 MHz", UnitFormatting.FormatFrequencyMHz(145.0));
+		Assert.Equal("146.520 MHz", UnitFormatting.FormatFrequencyMHz(146.52, decimals: 3));
+		Assert.Equal("--- MHz", UnitFormatting.FormatFrequencyMHz(-1));
+	}
 }

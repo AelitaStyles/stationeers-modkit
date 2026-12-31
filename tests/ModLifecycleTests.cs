@@ -204,6 +204,28 @@ public sealed class ModLifecycleTests {
 	}
 
 	[Fact]
+	public void RunWorldLoadingAndSaving_InvokeInRegistrationOrderAndClear() {
+		var lifecycle = new ModLifecycle();
+		var order = new List<string>();
+
+		lifecycle.OnWorldLoading(() => order.Add("load-1"));
+		lifecycle.OnWorldLoading(() => order.Add("load-2"));
+		lifecycle.OnWorldSaving(() => order.Add("save-1"));
+		lifecycle.OnWorldSaving(() => order.Add("save-2"));
+
+		lifecycle.RunWorldLoading();
+		lifecycle.RunWorldSaving();
+
+		Assert.Equal(new[] { "load-1", "load-2", "save-1", "save-2" }, order);
+
+		lifecycle.Clear();
+		order.Clear();
+		lifecycle.RunWorldLoading();
+		lifecycle.RunWorldSaving();
+		Assert.Empty(order);
+	}
+
+	[Fact]
 	public void PatchAndClear_UnpatchesCleanlyAndRePatchesWithoutDuplication() {
 		var harmony = new HarmonyLib.Harmony();
 		var lifecycle = new ModLifecycle();
@@ -212,23 +234,23 @@ public sealed class ModLifecycleTests {
 
 		try {
 			lifecycle.Patch(harmony);
-			Assert.Equal(7, harmony.Patches.Count);
+			Assert.Equal(9, harmony.Patches.Count);
 			Assert.Empty(harmony.Unpatches);
 
 			Assets.Scripts.Objects.Prefab.RaisePrefabsLoaded();
 			Assert.Equal(1, prefabsLoadedCalls);
 
 			lifecycle.Clear();
-			Assert.Equal(7, harmony.Unpatches.Count);
+			Assert.Equal(9, harmony.Unpatches.Count);
 
 			// Event should be unsubscribed after Clear().
 			Assets.Scripts.Objects.Prefab.RaisePrefabsLoaded();
 			Assert.Equal(1, prefabsLoadedCalls);
 
-			// Re-patching should re-apply the 7 hooks cleanly.
+			// Re-patching should re-apply the 9 hooks cleanly.
 			lifecycle.OnPrefabsLoaded(() => prefabsLoadedCalls++);
 			lifecycle.Patch(harmony);
-			Assert.Equal(14, harmony.Patches.Count);
+			Assert.Equal(18, harmony.Patches.Count);
 
 			Assets.Scripts.Objects.Prefab.RaisePrefabsLoaded();
 			Assert.Equal(2, prefabsLoadedCalls);
@@ -251,13 +273,13 @@ public sealed class ModLifecycleTests {
 
 		try {
 			lifecycle.Patch(harmony, errors.Add);
-			Assert.Equal(7, errors.Count);
+			Assert.Equal(9, errors.Count);
 			Assert.Empty(harmony.Patches);
 
-			// Once Harmony succeeds, retrying Patch() should apply all 7 hooks cleanly.
+			// Once Harmony succeeds, retrying Patch() should apply all 9 hooks cleanly.
 			harmony.ThrowOnPatch = null;
 			lifecycle.Patch(harmony, errors.Add);
-			Assert.Equal(7, harmony.Patches.Count);
+			Assert.Equal(9, harmony.Patches.Count);
 		} finally {
 			lifecycle.Clear();
 		}
@@ -276,7 +298,7 @@ public sealed class ModLifecycleTests {
 		try {
 			first.Patch(harmony);
 			second.Patch(harmony);
-			Assert.Equal(7, harmony.Patches.Count);
+			Assert.Equal(9, harmony.Patches.Count);
 
 			Assets.Scripts.Objects.Prefab.RaisePrefabsLoaded();
 			Assert.Equal(1, firstCalls);
@@ -290,10 +312,32 @@ public sealed class ModLifecycleTests {
 			Assert.Equal(2, secondCalls);
 
 			second.Clear();
-			Assert.Equal(7, harmony.Unpatches.Count);
+			Assert.Equal(9, harmony.Unpatches.Count);
 		} finally {
 			first.Clear();
 			second.Clear();
 		}
+	}
+
+	[Fact]
+	public void TrackDisposable_DisposesInReverseOrderOnShutdownWithoutDoubleDispose() {
+		var order = new List<string>();
+		using var lifecycle = new ModLifecycle();
+		lifecycle.OnShutdown(() => order.Add("cb"));
+		lifecycle.TrackDisposable(new TrackingDisposable(() => order.Add("d1")));
+		lifecycle.TrackDisposable(new TrackingDisposable(() => order.Add("d2")));
+
+		lifecycle.RunShutdown();
+		Assert.Equal(new[] { "cb", "d2", "d1" }, order);
+
+		// Calling Dispose() afterwards must not dispose tracked instances a second time.
+		lifecycle.Dispose();
+		Assert.Equal(3, order.Count);
+	}
+
+	private sealed class TrackingDisposable : IDisposable {
+		private readonly Action _onDispose;
+		public TrackingDisposable(Action onDispose) => _onDispose = onDispose;
+		public void Dispose() => _onDispose();
 	}
 }

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Compat | Stationeers Mod Kit</title>
+	<meta name="description" content="API reference for Compat in Stationeers Mod Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers Mod Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./core.html">Core</a></li>
+					<li><a href="./audio.html">Audio</a></li>
+					<li><a href="./compat.html" aria-current="page">Compat</a></li>
+					<li><a href="./gameplay.html">Gameplay</a></li>
+					<li><a href="./networking.html">Networking</a></li>
+					<li><a href="./storage.html">Storage</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<main class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#assembly-probe">AssemblyProbe</a></li>
+				<li><a href="#soft-api-bridge">SoftApiBridge&lt;TMembers&gt;</a></li>
+				<li><a href="#soft-mod-compat">SoftModCompat</a></li>
+				<li><a href="#soft-type-probe">SoftTypeProbe</a></li>
+			</ul>
+		</aside>
+		<div class="page-content">
+			<section class="page-intro">
+				<h1 id="main-content" tabindex="-1">Compat</h1>
+				<p class="lead">Public API types in Compat (4 types).</p>
+			</section>
+			<section>
+				<h2 id="assembly-probe"><code>AssemblyProbe</code></h2>
+				<p class="decl">public sealed class AssemblyProbe : IDisposable &middot; Stationeers.ModKit &middot; src/Compat/SoftModCompat.cs</p>
+				<p>Tracks loaded <code>AppDomain</code> assemblies via <code>AppDomain.AssemblyLoad</code> so optional cross-mod reflection probes re-run if additional assemblies load later, without allocating an <code>Assembly</code> array on every check.</p>
+				<div tabindex="0" role="region" aria-labelledby="assembly-probe-members" class="table-wrapper">
+					<table>
+						<caption id="assembly-probe-members">AssemblyProbe Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public bool ShouldProbe()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> if the probe has not yet run or a new assembly has loaded since the previous probe, atomically clearing the dirty flag before returning.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void ProbeIfNeeded(Action probe)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Invokes <code>probe</code> when the probe is dirty.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Reset()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Marks the probe dirty so the next call to <code>ShouldProbe</code> returns <code>true</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Dispose()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Unsubscribes from <code>AppDomain.AssemblyLoad</code> and permanently stops future probes.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="soft-api-bridge"><code>SoftApiBridge&lt;TMembers&gt;</code></h2>
+				<p class="decl">public sealed class SoftApiBridge&lt;TMembers&gt; : IDisposable where TMembers : class &middot; Stationeers.ModKit &middot; src/Compat/SoftModCompat.cs</p>
+				<p>Thread-safe cached soft-reflection bridge that resolves an optional external API type via <code>SoftTypeProbe</code> and binds its reflection handles once into <code>TMembers</code>.</p>
+				<div tabindex="0" role="region" aria-labelledby="soft-api-bridge-members" class="table-wrapper">
+					<table>
+						<caption id="soft-api-bridge-members">SoftApiBridge&lt;TMembers&gt; Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public SoftApiBridge(string fullTypeName, Func&lt;Type, TMembers&gt; binder, Action&lt;string&gt; logWarning = null)</code></td>
+								<td data-label="Kind">Constructor</td>
+								<td data-label="Summary">Creates a bridge targeting <code>fullTypeName</code> and binding handles via <code>binder</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool IsAvailable</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary"><code>true</code> when the external API type was found and bound successfully.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool TryGet(out TMembers members)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Attempts to obtain the bound API member bundle without throwing.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Reset()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Clears cached bindings and re-arms probing after world teardown.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Dispose()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Releases assembly-load subscriptions and clears cached bindings on plugin shutdown.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="soft-mod-compat"><code>SoftModCompat</code></h2>
+				<p class="decl">public static class SoftModCompat &middot; Stationeers.ModKit &middot; src/Compat/SoftModCompat.cs</p>
+				<p>Zero-dependency reflection and Harmony patching helpers for optional third-party mod integrations.</p>
+				<div tabindex="0" role="region" aria-labelledby="soft-mod-compat-members" class="table-wrapper">
+					<table>
+						<caption id="soft-mod-compat-members">SoftModCompat Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static bool TryFindType(string fullTypeName, out Type type)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Resolves a type by full name across loaded non-dynamic assemblies without emitting HarmonyX missing-type warnings or touching unfinished dynamic <code>AssemblyBuilder</code>s.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool TryPatch( Harmony harmony, MethodBase target, MethodInfo prefix = null, MethodInfo postfix = null, MethodInfo transpiler = null, MethodInfo finalizer = null, Action&lt;string&gt; logWarning = null )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Safely applies a Harmony patch to <code>target</code> using explicit patch method handles, forwarding any error message to <code>logWarning</code> instead of throwing.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool TryPatch( Harmony harmony, Type patchHolder, MethodBase target, string prefix = null, string postfix = null, string transpiler = null, string finalizer = null, Action&lt;string&gt; logWarning = null )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Safely applies a Harmony patch to <code>target</code> using named patch methods on <code>patchHolder</code>, forwarding any error message to <code>logWarning</code> instead of throwing.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static int ReadApiVersion(Type apiType, string memberName = &quot;ApiVersion&quot;, Action&lt;string&gt; logWarning = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Reads a public static <code>int</code> version field or property (default <code>ApiVersion</code>) from <code>apiType</code>, returning <code>0</code> if absent or unreadable.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static T TryCreateDelegate&lt;T&gt;(object target, MethodInfo method, Action&lt;string&gt; logWarning = null) where T : Delegate</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Safely binds an instance or static delegate of type <code>T</code> without throwing.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static object TryInvokeStatic(MethodInfo method, object[] args, Action&lt;string&gt; logWarning = null)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Safely invokes a static <code>MethodInfo</code>, forwarding any exception to <code>logWarning</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="soft-type-probe"><code>SoftTypeProbe</code></h2>
+				<p class="decl">public sealed class SoftTypeProbe : IDisposable &middot; Stationeers.ModKit &middot; src/Compat/SoftModCompat.cs</p>
+				<p>Cached soft-reflection presence and <code>Type</code> resolver for a single optional external type. Re-probes only when new assemblies load into the <code>AppDomain</code>, avoiding per-frame reflection.</p>
+				<div tabindex="0" role="region" aria-labelledby="soft-type-probe-members" class="table-wrapper">
+					<table>
+						<caption id="soft-type-probe-members">SoftTypeProbe Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public SoftTypeProbe(string fullTypeName)</code></td>
+								<td data-label="Kind">Constructor</td>
+								<td data-label="Summary">Creates a probe targeting <code>fullTypeName</code> across loaded assemblies.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public Type ResolvedType</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Returns the resolved <code>Type</code> if loaded, or <code>null</code> if the target mod is absent.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool IsPresent</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary"><code>true</code> when the target type is loaded in the current session.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public bool TryGetType(out Type type)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Attempts to resolve the target type without throwing.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Reset()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Clears cached resolution state and marks the probe dirty for re-check.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Dispose()</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Unsubscribes from <code>AppDomain.AssemblyLoad</code> and clears cached state.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers Mod Kit &middot; MIT Licence &middot; Generated from source XML comments.</p>
+		</div>
+	</footer>
+	<script src="./search-index.js"></script>
+	<script src="./search.js"></script>
+</body>
+</html>

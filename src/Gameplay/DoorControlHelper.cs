@@ -14,19 +14,32 @@ namespace Stationeers.ModKit;
 /// </summary>
 public static class DoorControlHelper {
 	/// <summary>
+	/// Opens or closes <paramref name="door"/> on the simulation host, issuing <see cref="OnServer.Interact"/>
+	/// only when the state differs.
+	/// </summary>
+	public static void SetOpen(Door door, bool open) {
+		if (GameManager.RunSimulation && door.IsAlive() && door.InteractOpen != null && door.IsOpen != open) {
+			OnServer.Interact(door.InteractOpen, open ? 1 : 0);
+		}
+	}
+
+	/// <summary>
+	/// Locks or unlocks <paramref name="door"/> on the simulation host, issuing <see cref="OnServer.Interact"/>
+	/// only when the state differs.
+	/// </summary>
+	public static void SetLocked(Door door, bool locked) {
+		if (GameManager.RunSimulation && door.IsAlive() && door.InteractLock != null && door.IsLocked != locked) {
+			OnServer.Interact(door.InteractLock, locked ? 1 : 0);
+		}
+	}
+
+	/// <summary>
 	/// Synchronises <paramref name="door"/>'s open and lock states on the simulation host,
 	/// issuing <see cref="OnServer.Interact"/> only when a state actually differs.
 	/// </summary>
 	public static void SetDoorState(Door door, bool open, bool locked) {
-		if (!GameManager.RunSimulation || !door.IsAlive()) {
-			return;
-		}
-		if (door.InteractOpen != null && door.IsOpen != open) {
-			OnServer.Interact(door.InteractOpen, open ? 1 : 0);
-		}
-		if (door.InteractLock != null && door.IsLocked != locked) {
-			OnServer.Interact(door.InteractLock, locked ? 1 : 0);
-		}
+		SetOpen(door, open);
+		SetLocked(door, locked);
 	}
 
 	/// <summary>

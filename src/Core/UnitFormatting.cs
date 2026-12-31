@@ -153,4 +153,35 @@ public static class UnitFormatting {
 		double pct = Math.Max(0.0, Math.Min(100.0, ratio01 * 100.0));
 		return $"{Math.Round(pct).ToString("F0", CultureInfo.InvariantCulture)}%";
 	}
+
+	/// <summary>
+	/// Formats a byte count using human-scaled IEC units (<c>B</c>, <c>KB</c>, <c>MB</c>).
+	/// </summary>
+	public static string FormatBytes(long bytes) {
+		if (bytes < 0L) {
+			return "0 B";
+		}
+		if (bytes < 1024L) {
+			return $"{bytes.ToString(CultureInfo.InvariantCulture)} B";
+		}
+		if (bytes < 1024L * 1024L) {
+			double kb = bytes / 1024.0;
+			return kb >= 100.0
+				? $"{kb.ToString("F0", CultureInfo.InvariantCulture)} KB"
+				: $"{kb.ToString("F1", CultureInfo.InvariantCulture)} KB";
+		}
+		double mb = bytes / (1024.0 * 1024.0);
+		return $"{mb.ToString("F1", CultureInfo.InvariantCulture)} MB";
+	}
+
+	/// <summary>
+	/// Formats a radio frequency in megahertz (e.g. <c>145.0 MHz</c> or <c>146.520 MHz</c>).
+	/// </summary>
+	public static string FormatFrequencyMHz(double mhz, int decimals = 1) {
+		if (double.IsNaN(mhz) || double.IsInfinity(mhz) || mhz < 0.0) {
+			return "--- MHz";
+		}
+		int clamped = Math.Max(0, Math.Min(6, decimals));
+		return $"{mhz.ToString($"F{clamped}", CultureInfo.InvariantCulture)} MHz";
+	}
 }

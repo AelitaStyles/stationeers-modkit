@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>Networking | Stationeers Mod Kit</title>
+	<meta name="description" content="API reference for Networking in Stationeers Mod Kit.">
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
+	<header class="site-header">
+		<div class="header-inner">
+			<a class="site-brand" href="./index.html">Stationeers Mod Kit</a>
+			<nav class="primary-nav" aria-label="Primary">
+				<ul>
+					<li><a href="./index.html">Overview</a></li>
+					<li><a href="./core.html">Core</a></li>
+					<li><a href="./audio.html">Audio</a></li>
+					<li><a href="./compat.html">Compat</a></li>
+					<li><a href="./gameplay.html">Gameplay</a></li>
+					<li><a href="./networking.html" aria-current="page">Networking</a></li>
+					<li><a href="./storage.html">Storage</a></li>
+				</ul>
+			</nav>
+		</div>
+	</header>
+	<main class="page-layout">
+		<aside class="page-toc" aria-label="On this page">
+			<p class="page-toc-title">On this page</p>
+			<ul>
+				<li><a href="#board-payload-message-base">BoardPayloadMessageBase&lt;TComponent&gt;</a></li>
+				<li><a href="#held-item-validation">HeldItemValidation</a></li>
+				<li><a href="#network-message-extensions">NetworkMessageExtensions</a></li>
+				<li><a href="#thing-byte-sync-message">ThingByteSyncMessage</a></li>
+			</ul>
+		</aside>
+		<div class="page-content">
+			<section class="page-intro">
+				<h1 id="main-content" tabindex="-1">Networking</h1>
+				<p class="lead">Public API types in Networking (4 types).</p>
+			</section>
+			<section>
+				<h2 id="board-payload-message-base"><code>BoardPayloadMessageBase&lt;TComponent&gt;</code></h2>
+				<p class="decl">public abstract class BoardPayloadMessageBase&lt;TComponent&gt; : INetworkMessage where TComponent : Component &middot; Stationeers.ModKit.Networking &middot; src/Networking/BoardPayloadMessageBase.cs</p>
+				<p>Shared base for state-sync messages targeting a <code>Component</code> on a <code>Thing</code> identified by <code>ReferenceId</code> and carrying a bounded string <code>Payload</code>.</p>
+				<div tabindex="0" role="region" aria-labelledby="board-payload-message-base-members" class="table-wrapper">
+					<table>
+						<caption id="board-payload-message-base-members">BoardPayloadMessageBase&lt;TComponent&gt; Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public long ReferenceId { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Reference ID of the target thing.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public string Payload { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Serialised state payload string.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected abstract int MaxPayloadLength { get; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Maximum permitted payload string length accepted during deserialisation.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected abstract bool IsFeatureEnabled { get; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Returns <code>true</code> when this feature is enabled under server policy.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected BoardPayloadMessageBase()</code></td>
+								<td data-label="Kind">Constructor</td>
+								<td data-label="Summary">Initialises an empty message for LaunchPadBooster deserialisation.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected BoardPayloadMessageBase(long referenceId, string payload)</code></td>
+								<td data-label="Kind">Constructor</td>
+								<td data-label="Summary">Initialises a payload sync message for <code>referenceId</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Serialize(RocketBinaryWriter writer)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Writes the target reference ID and state payload.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Deserialize(RocketBinaryReader reader)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Reads the target reference ID and bounded state payload.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Process(long clientId)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Resolves the target component and applies the payload (enforcing server feature gating).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected virtual void OnRejected(long clientId, int payloadLength)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Optional hook invoked when an oversized payload is rejected during deserialisation.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected abstract void ApplyToBoard(TComponent component, string payload, long clientId)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Applies <code>payload</code> to the resolved <code>component</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="held-item-validation"><code>HeldItemValidation</code></h2>
+				<p class="decl">public static class HeldItemValidation &middot; Stationeers.ModKit.Networking &middot; src/Networking/HeldItemValidation.cs</p>
+				<p>Server-side authority and vector sanitisation helpers for client-to-server handheld item and weapon action messages.</p>
+				<div tabindex="0" role="region" aria-labelledby="held-item-validation-members" class="table-wrapper">
+					<table>
+						<caption id="held-item-validation-members">HeldItemValidation Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static bool TryResolveAliveSender(long clientId, out Human sender)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Resolves the live, non-dead <code>Human</code> controlled by <code>clientId</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool TryValidateAim( long clientId, DynamicThing item, Vector3 origin, Vector3 direction, Vector3 fallbackOrigin, out Vector3 validatedOrigin, out Vector3 validatedDir, float maxOriginOffsetMeters = 4f )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Verifies that <code>clientId</code> controls an alive <code>Human</code> holding <code>item</code>, validates that <code>direction</code> is finite and non-zero, and clamps untrusted <code>origin</code> offsets against the sender&#39;s position.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsFinite(Vector3 v)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> when all components of <code>v</code> are finite numbers.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool TryValidateSenderInRange( long clientId, Vector3 targetPosition, float maxDistanceMeters, out Human sender )</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Verifies that <code>clientId</code> maps to an alive, non-dead <code>Human</code> within <code>maxDistanceMeters</code> of <code>targetPosition</code>.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsHeldInHand(Human human, DynamicThing item)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> if <code>human</code> is holding <code>item</code> in either hand.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool TryResolveHumanByNetId(ulong netId, out Human human)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Resolves a live <code>Human</code> from a Steam client ID or <code>Brain</code> reference ID.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool IsHoldingPrefab(Human human, string prefabName)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> if <code>human</code> is holding <code>prefabName</code> in either hand.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="network-message-extensions"><code>NetworkMessageExtensions</code></h2>
+				<p class="decl">public static class NetworkMessageExtensions &middot; Stationeers.ModKit.Networking &middot; src/Networking/NetworkMessageExtensions.cs</p>
+				<p>Convenience dispatch helpers for <code>INetworkMessage</code> types registered with <code>LaunchPadBooster</code>.</p>
+				<div tabindex="0" role="region" aria-labelledby="network-message-extensions-members" class="table-wrapper">
+					<table>
+						<caption id="network-message-extensions-members">NetworkMessageExtensions Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public static void SendToPeers(this INetworkMessage message)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Sends <code>message</code> to all clients when running on the server, or to the host when running as a client. Does nothing in singleplayer.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void SendToPeersExcept(this INetworkMessage message, long exceptClientId)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Sends <code>message</code> to all clients except <code>exceptClientId</code> when running on the server, or to the host when running as a client. Does nothing in singleplayer.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static void BroadcastToClients(this INetworkMessage message, long exceptClientId = -1)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Sends <code>message</code> from the server to all connected clients (optionally excluding <code>exceptClientId</code>). Does nothing on multiplayer clients or in singleplayer.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool SendToClientId(this INetworkMessage message, long clientId)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Resolves <code>clientId</code> and sends <code>message</code> directly to that client when running on the server. Returns <code>false</code> if the client is not found.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section>
+				<h2 id="thing-byte-sync-message"><code>ThingByteSyncMessage</code></h2>
+				<p class="decl">public abstract class ThingByteSyncMessage : INetworkMessage &middot; Stationeers.ModKit.Networking &middot; src/Networking/ThingByteSyncMessage.cs</p>
+				<p>Shared base for <code>INetworkMessage</code> types that synchronise a single sanitised <code>byte</code> property keyed by a <code>Thing</code>&#39;s <code>ReferenceId</code>, relaying changes to other connected peers when processed on the server.</p>
+				<div tabindex="0" role="region" aria-labelledby="thing-byte-sync-message-members" class="table-wrapper">
+					<table>
+						<caption id="thing-byte-sync-message-members">ThingByteSyncMessage Members</caption>
+						<thead><tr><th scope="col">Signature</th><th scope="col">Kind</th><th scope="col">Summary</th></tr></thead>
+						<tbody>
+							<tr>
+								<td data-label="Signature"><code>public long ReferenceId { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Reference ID of the target thing.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected abstract byte RawValue { get; set; }</code></td>
+								<td data-label="Kind">Property</td>
+								<td data-label="Summary">Raw byte payload written to and read from the network stream.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Serialize(RocketBinaryWriter writer)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Writes the target reference ID and byte payload to the network stream.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Deserialize(RocketBinaryReader reader)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Reads the target reference ID and byte payload from the network stream.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public void Process(long clientId)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Applies the sanitised value locally (or queues it if not yet spawned) and relays to other clients when on the server.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected abstract byte ApplyAndSanitize(long referenceId, byte rawValue)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Sanitises <code>rawValue</code>, applies it to <code>referenceId</code>, and returns the sanitised byte for relay.</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>protected abstract INetworkMessage CreateRelayMessage(long referenceId, byte sanitizedValue)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Creates a fresh relay message instance carrying <code>sanitizedValue</code>.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</main>
+	<footer class="site-footer">
+		<div class="footer-inner">
+			<p>Stationeers Mod Kit &middot; MIT Licence &middot; Generated from source XML comments.</p>
+		</div>
+	</footer>
+	<script src="./search-index.js"></script>
+	<script src="./search.js"></script>
+</body>
+</html>

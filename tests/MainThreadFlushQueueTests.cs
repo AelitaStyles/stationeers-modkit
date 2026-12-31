@@ -121,4 +121,36 @@ public sealed class MainThreadFlushQueueTests {
 		Assert.Equal(keyCount, seen.Count);
 		Assert.False(queue.HasPending);
 	}
+
+	[Fact]
+	public void MainThreadFlushQueue_HandlesReentrantClearAndFlushSafely() {
+		var queue = new MainThreadFlushQueue<int>();
+		queue.Enqueue(1);
+		queue.Enqueue(2);
+		queue.Enqueue(3);
+
+		var seen = new List<int>();
+		int count = queue.FlushAll(key => {
+			seen.Add(key);
+			if (seen.Count == 1) {
+				queue.Clear();
+			}
+		});
+
+		Assert.Equal(3, count);
+		Assert.Equal(3, seen.Count);
+	}
+
+	[Fact]
+	public void MainThreadFlushQueue_ReentrantClearResetsThrottleState() {
+		var queue = new MainThreadFlushQueue<int>(minIntervalSeconds: 10f);
+		queue.Enqueue(1);
+
+		int first = queue.Flush(100f, _ => queue.Clear());
+		Assert.Equal(1, first);
+
+		queue.Enqueue(2);
+		int second = queue.Flush(101f, _ => { });
+		Assert.Equal(1, second);
+	}
 }

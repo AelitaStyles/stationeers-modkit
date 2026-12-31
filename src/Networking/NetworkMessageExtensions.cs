@@ -36,6 +36,16 @@ public static class NetworkMessageExtensions {
 	}
 
 	/// <summary>
+	/// Sends <paramref name="message"/> from the server to all connected clients (optionally excluding
+	/// <paramref name="exceptClientId"/>). Does nothing on multiplayer clients or in singleplayer.
+	/// </summary>
+	public static void BroadcastToClients(this INetworkMessage message, long exceptClientId = -1) {
+		if (message != null && NetworkManager.IsServer) {
+			message.SendAll(exceptClientId);
+		}
+	}
+
+	/// <summary>
 	/// Resolves <paramref name="clientId"/> and sends <paramref name="message"/> directly to that client
 	/// when running on the server. Returns <c>false</c> if the client is not found.
 	/// </summary>

@@ -4,6 +4,7 @@
 using Assets.Scripts;
 using Assets.Scripts.Objects;
 using Assets.Scripts.Objects.Entities;
+using Assets.Scripts.Objects.Items;
 using UnityEngine;
 
 namespace Stationeers.ModKit.Networking;
@@ -71,6 +72,33 @@ public static class HeldItemValidation {
 	) {
 		return TryResolveAliveSender(clientId, out sender)
 			&& Vector3.Distance(sender.Position, targetPosition) <= maxDistanceMeters;
+	}
+
+	/// <summary>Returns <c>true</c> if <paramref name="human"/> is holding <paramref name="item"/> in either hand.</summary>
+	public static bool IsHeldInHand(Human human, DynamicThing item) =>
+		human.IsAlive()
+		&& item.IsAlive()
+		&& (item.ParentSlot == human.LeftHandSlot || item.ParentSlot == human.RightHandSlot);
+
+	/// <summary>
+	/// Resolves a live <see cref="Human"/> from a Steam client ID or <see cref="Brain"/> reference ID.
+	/// </summary>
+	public static bool TryResolveHumanByNetId(ulong netId, out Human human) {
+		human = null;
+		if (netId == 0UL) {
+			return false;
+		}
+		Human bySteam = Human.Find(netId);
+		if (bySteam.IsAlive()) {
+			human = bySteam;
+			return true;
+		}
+		Brain brain = Thing.Find<Brain>((long)netId);
+		if (brain.IsAlive() && brain.ParentEntity is Human byBrain && byBrain.IsAlive()) {
+			human = byBrain;
+			return true;
+		}
+		return false;
 	}
 
 	/// <summary>Returns <c>true</c> if <paramref name="human"/> is holding <paramref name="prefabName"/> in either hand.</summary>

@@ -129,4 +129,93 @@ public sealed class SoftModCompatTests {
 		Assert.Null(warning);
 		Assert.Empty(harmony.Patches);
 	}
+
+	internal sealed class FakeApi {
+		public const int ApiVersion = 2;
+		private readonly int _factor = 2;
+		public static int PropVersion => 3;
+		public static int Add(int a, int b) => a + b;
+		public static int ThrowAlways() => throw new InvalidOperationException("nope");
+		public int InstanceDouble(int x) => x * _factor;
+	}
+
+	[Fact]
+	public void SoftApiBridge_BindsOnceAndSupportsResetAndDispose() {
+		int bindCount = 0;
+		using var bridge = new SoftApiBridge<MethodInfo>(
+			typeof(FakeApi).FullName,
+			t => {
+				bindCount++;
+				return t.GetMethod(nameof(FakeApi.Add));
+			}
+		);
+
+		Assert.True(bridge.IsAvailable);
+		Assert.True(bridge.TryGet(out MethodInfo addMethod));
+		Assert.NotNull(addMethod);
+		Assert.Equal(1, bindCount);
+		Assert.True(bridge.TryGet(out _));
+		Assert.Equal(1, bindCount);
+
+		bridge.Reset();
+		Assert.True(bridge.TryGet(out _));
+		Assert.Equal(2, bindCount);
+
+		bridge.Dispose();
+		Assert.False(bridge.TryGet(out MethodInfo afterDispose));
+		Assert.Null(afterDispose);
+	}
+
+	[Fact]
+	public void SoftModCompat_ReadApiVersionDelegateAndStaticInvokeWork() {
+		Assert.Equal(2, SoftModCompat.ReadApiVersion(typeof(FakeApi)));
+		Assert.Equal(3, SoftModCompat.ReadApiVersion(typeof(FakeApi), nameof(FakeApi.PropVersion)));
+		Assert.Equal(0, SoftModCompat.ReadApiVersion(typeof(FakeApi), "MissingVersion"));
+
+		var instance = new FakeApi();
+		Func<int, int> dbl = SoftModCompat.TryCreateDelegate<Func<int, int>>(
+			instance,
+			typeof(FakeApi).GetMethod(nameof(FakeApi.InstanceDouble))
+		);
+		Assert.NotNull(dbl);
+		Assert.Equal(14, dbl(7));
+
+		object sum = SoftModCompat.TryInvokeStatic(
+			typeof(FakeApi).GetMethod(nameof(FakeApi.Add)),
+			new object[] { 4, 9 }
+		);
+		Assert.Equal(13, sum);
+
+		string warning = null;
+		object failed = SoftModCompat.TryInvokeStatic(
+			typeof(FakeApi).GetMethod(nameof(FakeApi.ThrowAlways)),
+			Array.Empty<object>(),
+			msg => warning = msg
+		);
+		Assert.Null(failed);
+		Assert.Contains("nope", warning);
+	}
+
+	[Fact]
+	public void AssemblyProbe_DoesNotReprobeAfterDispose() {
+		var probe = new AssemblyProbe();
+		Assert.True(probe.ShouldProbe());
+		probe.Dispose();
+		probe.Reset();
+		Assert.False(probe.ShouldProbe());
+	}
+
+	[Fact]
+	public void SoftApiBridge_ThrowingBinderIsCaughtAndLogged() {
+		string warning = null;
+		using var bridge = new SoftApiBridge<string>(
+			typeof(SoftModCompatTests).FullName,
+			_ => throw new InvalidOperationException("binder boom"),
+			msg => warning = msg
+		);
+
+		Assert.False(bridge.TryGet(out string members));
+		Assert.Null(members);
+		Assert.Contains("binder boom", warning);
+	}
 }

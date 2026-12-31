@@ -41,6 +41,14 @@ public static partial class ThingLifetime {
 		return true;
 	}
 
+	/// <summary>Destroys a Unity <see cref="UnityEngine.Object"/> asset if non-null and clears the reference.</summary>
+	public static void DestroyAsset<T>(ref T asset) where T : UnityEngine.Object {
+		if (asset != null) {
+			UnityEngine.Object.Destroy(asset);
+			asset = null;
+		}
+	}
+
 	/// <summary>
 	/// Looks up a <see cref="Thing"/> of type <typeparamref name="T"/> by <paramref name="referenceId"/>
 	/// and returns <c>true</c> only when it exists and is still alive.

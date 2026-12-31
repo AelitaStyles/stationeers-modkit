@@ -24,68 +24,53 @@ public sealed class AssemblyProbe : IDisposable {
 	/// previous probe, atomically clearing the dirty flag before returning.
 	/// </summary>
 	public bool ShouldProbe() {
-		if (Volatile.Read(ref _disposed)) {
-			return false;
+		lock (_gate) {
+			if (_disposed) {
+				return false;
+			}
+			if (!_subscribed) {
+				AppDomain.CurrentDomain.AssemblyLoad += OnAssemblyLoad;
+				_subscribed = true;
+			}
+			return Interlocked.Exchange(ref _dirty, 0) != 0;
 		}
-		EnsureSubscribed();
-		return !Volatile.Read(ref _disposed) && Interlocked.Exchange(ref _dirty, 0) != 0;
 	}
 
-	/// <summary>
-	/// Invokes <paramref name="probe"/> when the probe is dirty.
-	/// </summary>
+	/// <summary>Invokes <paramref name="probe"/> when the probe is dirty.</summary>
 	public void ProbeIfNeeded(Action probe) {
 		if (probe != null && ShouldProbe()) {
 			probe();
 		}
 	}
 
-	/// <summary>
-	/// Marks the probe dirty so the next call to <see cref="ShouldProbe"/> returns <c>true</c>.
-	/// </summary>
+	/// <summary>Marks the probe dirty so the next call to <see cref="ShouldProbe"/> returns <c>true</c>.</summary>
 	public void Reset() {
-		if (!Volatile.Read(ref _disposed)) {
-			Volatile.Write(ref _dirty, 1);
+		lock (_gate) {
+			if (!_disposed) {
+				Volatile.Write(ref _dirty, 1);
+			}
 		}
 	}
 
-	/// <summary>
-	/// Detaches the <see cref="AppDomain.AssemblyLoad"/> subscription without permanently disposing the probe,
-	/// allowing a subsequent <see cref="Reset"/> to re-arm it if needed.
-	/// </summary>
+	/// <summary>Detaches the <see cref="AppDomain.AssemblyLoad"/> subscription without permanently disposing.</summary>
 	internal void Unsubscribe() {
 		lock (_gate) {
 			if (_subscribed) {
 				AppDomain.CurrentDomain.AssemblyLoad -= OnAssemblyLoad;
-				Volatile.Write(ref _subscribed, false);
+				_subscribed = false;
 			}
 		}
 	}
 
-	/// <summary>
-	/// Unsubscribes from <see cref="AppDomain.AssemblyLoad"/> and permanently stops future probes.
-	/// </summary>
+	/// <summary>Unsubscribes from <see cref="AppDomain.AssemblyLoad"/> and permanently stops future probes.</summary>
 	public void Dispose() {
 		lock (_gate) {
-			Volatile.Write(ref _disposed, true);
+			_disposed = true;
 			if (_subscribed) {
 				AppDomain.CurrentDomain.AssemblyLoad -= OnAssemblyLoad;
-				Volatile.Write(ref _subscribed, false);
+				_subscribed = false;
 			}
-		}
-		Volatile.Write(ref _dirty, 0);
-	}
-
-	private void EnsureSubscribed() {
-		if (Volatile.Read(ref _subscribed) || Volatile.Read(ref _disposed)) {
-			return;
-		}
-		lock (_gate) {
-			if (_subscribed || _disposed) {
-				return;
-			}
-			AppDomain.CurrentDomain.AssemblyLoad += OnAssemblyLoad;
-			Volatile.Write(ref _subscribed, true);
+			Volatile.Write(ref _dirty, 0);
 		}
 	}
 
@@ -107,16 +92,12 @@ public sealed class SoftTypeProbe : IDisposable {
 	private readonly AssemblyProbe _assemblyProbe = new();
 	private Type _resolvedType;
 
-	/// <summary>
-	/// Creates a probe targeting <paramref name="fullTypeName"/> across loaded assemblies.
-	/// </summary>
+	/// <summary>Creates a probe targeting <paramref name="fullTypeName"/> across loaded assemblies.</summary>
 	public SoftTypeProbe(string fullTypeName) {
 		_fullTypeName = fullTypeName;
 	}
 
-	/// <summary>
-	/// Returns the resolved <see cref="Type"/> if loaded, or <c>null</c> if the target mod is absent.
-	/// </summary>
+	/// <summary>Returns the resolved <see cref="Type"/> if loaded, or <c>null</c> if the target mod is absent.</summary>
 	public Type ResolvedType {
 		get {
 			Type cached = Volatile.Read(ref _resolvedType);
@@ -127,7 +108,7 @@ public sealed class SoftTypeProbe : IDisposable {
 				if (_resolvedType == null
 					&& _assemblyProbe.ShouldProbe()
 					&& SoftModCompat.TryFindType(_fullTypeName, out Type found)) {
-					Volatile.Write(ref _resolvedType, found);
+					_resolvedType = found;
 					_assemblyProbe.Unsubscribe();
 				}
 				return _resolvedType;
@@ -147,16 +128,87 @@ public sealed class SoftTypeProbe : IDisposable {
 	/// <summary>Clears cached resolution state and marks the probe dirty for re-check.</summary>
 	public void Reset() {
 		lock (_gate) {
+			_resolvedType = null;
 			_assemblyProbe.Reset();
-			Volatile.Write(ref _resolvedType, null);
 		}
 	}
 
 	/// <summary>Unsubscribes from <see cref="AppDomain.AssemblyLoad"/> and clears cached state.</summary>
 	public void Dispose() {
 		lock (_gate) {
+			_resolvedType = null;
 			_assemblyProbe.Dispose();
-			Volatile.Write(ref _resolvedType, null);
+		}
+	}
+}
+
+/// <summary>
+/// Thread-safe cached soft-reflection bridge that resolves an optional external API type via
+/// <see cref="SoftTypeProbe"/> and binds its reflection handles once into <typeparamref name="TMembers"/>.
+/// </summary>
+public sealed class SoftApiBridge<TMembers> : IDisposable where TMembers : class {
+	private readonly object _gate = new();
+	private readonly SoftTypeProbe _typeProbe;
+	private readonly Func<Type, TMembers> _binder;
+	private readonly Action<string> _logWarning;
+	private TMembers _members;
+	private bool _bindAttempted;
+
+	/// <summary>Creates a bridge targeting <paramref name="fullTypeName"/> and binding handles via <paramref name="binder"/>.</summary>
+	public SoftApiBridge(string fullTypeName, Func<Type, TMembers> binder, Action<string> logWarning = null) {
+		_typeProbe = new SoftTypeProbe(fullTypeName);
+		_binder = binder ?? throw new ArgumentNullException(nameof(binder));
+		_logWarning = logWarning;
+	}
+
+	/// <summary><c>true</c> when the external API type was found and bound successfully.</summary>
+	public bool IsAvailable => TryGet(out _);
+
+	/// <summary>Attempts to obtain the bound API member bundle without throwing.</summary>
+	public bool TryGet(out TMembers members) {
+		TMembers cached = Volatile.Read(ref _members);
+		if (cached != null) {
+			members = cached;
+			return true;
+		}
+		lock (_gate) {
+			if (_members != null) {
+				members = _members;
+				return true;
+			}
+			if (!_bindAttempted && _typeProbe.TryGetType(out Type apiType)) {
+				_bindAttempted = true;
+				_members = InvokeBinderSafely(apiType);
+			}
+			members = _members;
+			return members != null;
+		}
+	}
+
+	/// <summary>Clears cached bindings and re-arms probing after world teardown.</summary>
+	public void Reset() {
+		lock (_gate) {
+			_members = null;
+			_bindAttempted = false;
+			_typeProbe.Reset();
+		}
+	}
+
+	/// <summary>Releases assembly-load subscriptions and clears cached bindings on plugin shutdown.</summary>
+	public void Dispose() {
+		lock (_gate) {
+			_members = null;
+			_bindAttempted = true;
+			_typeProbe.Dispose();
+		}
+	}
+
+	private TMembers InvokeBinderSafely(Type apiType) {
+		try {
+			return _binder(apiType);
+		} catch (Exception ex) {
+			_logWarning?.Invoke($"SoftApiBridge binder failed for {apiType.FullName}: {ex.Message}");
+			return null;
 		}
 	}
 }
@@ -272,6 +324,61 @@ public static class SoftModCompat {
 			finalizer: finalizerMethod,
 			logWarning: logWarning
 		);
+	}
+
+	/// <summary>
+	/// Reads a public static <see cref="int"/> version field or property (default <c>ApiVersion</c>) from
+	/// <paramref name="apiType"/>, returning <c>0</c> if absent or unreadable.
+	/// </summary>
+	public static int ReadApiVersion(Type apiType, string memberName = "ApiVersion", Action<string> logWarning = null) {
+		if (apiType == null || string.IsNullOrEmpty(memberName)) {
+			return 0;
+		}
+		const BindingFlags flags = BindingFlags.Public | BindingFlags.Static;
+		try {
+			FieldInfo field = apiType.GetField(memberName, flags);
+			if (field != null && field.GetValue(null) is int fieldVersion) {
+				return fieldVersion;
+			}
+			PropertyInfo prop = apiType.GetProperty(memberName, flags);
+			if (prop != null && prop.GetValue(null) is int propVersion) {
+				return propVersion;
+			}
+		} catch (Exception ex) {
+			logWarning?.Invoke($"API version probe failed on {apiType.FullName}.{memberName}: {ex.Message}");
+		}
+		return 0;
+	}
+
+	/// <summary>Safely binds an instance or static delegate of type <typeparamref name="T"/> without throwing.</summary>
+	public static T TryCreateDelegate<T>(object target, MethodInfo method, Action<string> logWarning = null) where T : Delegate {
+		if (method == null || (!method.IsStatic && target == null)) {
+			return null;
+		}
+		try {
+			return method.IsStatic
+				? (T)Delegate.CreateDelegate(typeof(T), method, throwOnBindFailure: false)
+				: (T)Delegate.CreateDelegate(typeof(T), target, method, throwOnBindFailure: false);
+		} catch (Exception ex) {
+			logWarning?.Invoke($"Delegate bind error for {method.Name}: {ex.Message}");
+			return null;
+		}
+	}
+
+	/// <summary>Safely invokes a static <see cref="MethodInfo"/>, forwarding any exception to <paramref name="logWarning"/>.</summary>
+	public static object TryInvokeStatic(MethodInfo method, object[] args, Action<string> logWarning = null) {
+		if (method == null) {
+			return null;
+		}
+		try {
+			return method.Invoke(null, args);
+		} catch (Exception ex) {
+			string detail = ex is TargetInvocationException tie && tie.InnerException != null
+				? tie.InnerException.Message
+				: ex.Message;
+			logWarning?.Invoke($"Static bridge call failed ({method.DeclaringType?.Name}.{method.Name}): {detail}");
+			return null;
+		}
 	}
 
 	private static bool HasAnyPatch(

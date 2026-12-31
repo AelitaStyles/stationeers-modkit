@@ -18,7 +18,7 @@ public sealed partial class ThingStateStore<T> {
 			return;
 		}
 		T value = Get(thingId);
-		if (_isDefault(value)) {
+		if (_core.IsDefault(value)) {
 			return;
 		}
 		ThingStatePersistence.Write(saveData, _statePrefix, _encode(value));
@@ -44,9 +44,9 @@ public sealed partial class ThingStateStore<T> {
 
 	/// <summary>Deserialises a join snapshot from <paramref name="reader"/> on remote multiplayer clients.</summary>
 	public bool DeserializeJoinSnapshot(RocketBinaryReader reader, Action<long, T> onApplied = null) {
-		bool isRemoteClient = NetworkManager.IsClient && !NetworkManager.IsServer;
+		bool isRemoteClient = NetworkRoles.IsRemoteClient;
 		if (isRemoteClient) {
-			_values.Clear();
+			Clear();
 		}
 		return BinaryIoHelper.ReadIdStringPairs(reader, _maxJoinEntries, (id, encoded) => {
 			if (!isRemoteClient || id <= 0 || !_tryDecode(encoded, out T parsed)) {
