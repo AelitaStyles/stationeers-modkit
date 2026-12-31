@@ -296,6 +296,9 @@ internal static class GeostationaryRelayHost {
 		Patch(harmony, typeof(SatelliteDish), nameof(SatelliteDish.OnPowerTick), prefix: nameof(OnDishPowerTick));
 		Patch(harmony, typeof(XmlSaveLoad), nameof(XmlSaveLoad.GetWorldData), prefix: nameof(DetachAllPrefix), finalizer: nameof(RestoreAllFinalizer));
 		Patch(harmony, typeof(TraderContact), nameof(TraderContact.SerializeOnJoin), prefix: nameof(DetachAllPrefix), finalizer: nameof(RestoreAllFinalizer));
+		Patch(harmony, typeof(MediumSatelliteDish), nameof(MediumSatelliteDish.WriteTraderData), prefix: nameof(OnWriteTraderDataPrefix));
+		Patch(harmony, typeof(MediumSatelliteDish), nameof(MediumSatelliteDish.WriteTraderBuyData), prefix: nameof(OnWriteTraderTradeDataPrefix));
+		Patch(harmony, typeof(MediumSatelliteDish), nameof(MediumSatelliteDish.WriteTraderSellData), prefix: nameof(OnWriteTraderTradeDataPrefix));
 		if (AppliedPatches.Count > 0) {
 			_patchedHarmony = harmony;
 		}
@@ -357,6 +360,12 @@ internal static class GeostationaryRelayHost {
 			__state[i].Relay.RestoreAfterSerialization(__state[i].WasAttached);
 		}
 	}
+
+	private static bool OnWriteTraderDataPrefix(MediumSatelliteDish __instance, StackAddress memory) =>
+		SyntheticCommsContactHelper.HandleWriteTraderDataPrefix(__instance, memory);
+
+	private static bool OnWriteTraderTradeDataPrefix(MediumSatelliteDish __instance) =>
+		SyntheticCommsContactHelper.HasTraderDataInstance(__instance);
 
 	private sealed class RelayRegistration : IDisposable {
 		private GeostationaryRelay _relay;

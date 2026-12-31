@@ -448,6 +448,16 @@
 								<td data-label="Kind">Method</td>
 								<td data-label="Summary">Restores previously detached synthetic contacts back into <code>TraderContact.AllStationContacts</code>.</td>
 							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool HandleWriteTraderDataPrefix(MediumSatelliteDish dish, StackAddress memory)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Harmony prefix body for <code>MediumSatelliteDish.WriteTraderData</code> that guards synthetic non-trading contacts (<code>DataInstance == null</code>) against <code>NullReferenceException</code>, writing <code>0</code> for <code>IdHash</code> to match <code>SatelliteDish.GetLogicValue</code> (<code>LogicType.ContactTypeId</code>).</td>
+							</tr>
+							<tr>
+								<td data-label="Signature"><code>public static bool HasTraderDataInstance(MediumSatelliteDish dish)</code></td>
+								<td data-label="Kind">Method</td>
+								<td data-label="Summary">Returns <code>true</code> unless <code>dish</code>&#39;s strongest contact is a synthetic non-trading relay (<code>DataInstance == null</code>), allowing <code>WriteTraderBuyData</code> and <code>WriteTraderSellData</code> to short-circuit without throwing on every logic tick.</td>
+							</tr>
 						</tbody>
 					</table>
 				</div>

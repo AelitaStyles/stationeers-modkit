@@ -1453,6 +1453,18 @@ window.DOCS_INDEX = [
     "summary": "Restores previously detached synthetic contacts back into TraderContact.AllStationContacts."
   },
   {
+    "title": "SyntheticCommsContactHelper.HandleWriteTraderDataPrefix",
+    "page": "Gameplay",
+    "href": "./gameplay.html#synthetic-comms-contact-helper",
+    "summary": "Harmony prefix body for MediumSatelliteDish.WriteTraderData that guards synthetic non-trading contacts (DataInstance == null) against NullReferenceException, writing 0 for IdHash to match SatelliteDish.GetLogicValue (LogicType.ContactTypeId)."
+  },
+  {
+    "title": "SyntheticCommsContactHelper.HasTraderDataInstance",
+    "page": "Gameplay",
+    "href": "./gameplay.html#synthetic-comms-contact-helper",
+    "summary": "Returns true unless dish\u0027s strongest contact is a synthetic non-trading relay (DataInstance == null), allowing WriteTraderBuyData and WriteTraderSellData to short-circuit without throwing on every logic tick."
+  },
+  {
     "title": "BoardPayloadMessageBase\u003CTComponent\u003E",
     "page": "Networking",
     "href": "./networking.html#board-payload-message-base",

@@ -84,4 +84,53 @@ public static class SyntheticCommsContactHelper {
 			}
 		}
 	}
+
+	/// <summary>
+	/// Harmony prefix body for <see cref="MediumSatelliteDish.WriteTraderData"/> that guards
+	/// synthetic non-trading contacts (<c>DataInstance == null</c>) against
+	/// <see cref="NullReferenceException"/>, writing <c>0</c> for <c>IdHash</c> to match
+	/// <see cref="SatelliteDish.GetLogicValue"/> (<c>LogicType.ContactTypeId</c>).
+	/// </summary>
+	public static bool HandleWriteTraderDataPrefix(MediumSatelliteDish dish, StackAddress memory) {
+		if (dish == null) {
+			return true;
+		}
+		TraderContact strongest = dish.GetStrongestContact();
+		if (strongest == null || strongest.DataInstance?.TraderData != null) {
+			return true;
+		}
+		WriteSyntheticTraderData(dish, memory, strongest);
+		return false;
+	}
+
+	/// <summary>
+	/// Returns <c>true</c> unless <paramref name="dish"/>'s strongest contact is a synthetic
+	/// non-trading relay (<c>DataInstance == null</c>), allowing <c>WriteTraderBuyData</c> and
+	/// <c>WriteTraderSellData</c> to short-circuit without throwing on every logic tick.
+	/// </summary>
+	public static bool HasTraderDataInstance(MediumSatelliteDish dish) {
+		if (dish == null) {
+			return true;
+		}
+		TraderContact strongest = dish.GetStrongestContact();
+		return strongest == null || strongest.DataInstance != null;
+	}
+
+	private static void WriteSyntheticTraderData(MediumSatelliteDish dish, StackAddress memory, TraderContact strongest) {
+		int begin = LogicStack.UnpackByte(memory.IntegerValue).Item2;
+		byte shuttleType = (byte)strongest.ShuttleType;
+		byte contacted = (byte)(strongest.Contacted ? 1 : 0);
+		byte slotIndex = ContactSlot.ContactSlots != null
+			? (byte)ContactSlot.ContactSlots.IndexOf(strongest.ContactSlot)
+			: byte.MaxValue;
+		ushort wattsToResolve = (ushort)strongest.WattsToResolve;
+		ushort lifetime = (ushort)strongest.Lifetime;
+		try {
+			dish._stack.Poke(ref begin, LogicStack.PackInt32(2, 0));
+			dish._stack.Poke(ref begin, LogicStack.PackByteX3(3, shuttleType, slotIndex, contacted));
+			dish._stack.Poke(ref begin, LogicStack.PackUInt16X2(4, wattsToResolve, lifetime));
+		} catch {
+			// Match vanilla WriteTraderData out-of-bounds Poke handling.
+		}
+	}
 }
