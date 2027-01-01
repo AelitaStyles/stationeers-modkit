@@ -1,11 +1,12 @@
 // Copyright (c) 2026 Aelita Styles
 // SPDX-License-Identifier: MIT
 
+using System;
 using System.Collections.Generic;
-using Assets.Scripts.Networks;
 using Assets.Scripts.Objects;
 using Assets.Scripts.Objects.Electrical;
 using Assets.Scripts.Objects.Items;
+using Assets.Scripts.Objects.Pipes;
 
 namespace Stationeers.ModKit;
 
@@ -92,14 +93,48 @@ public static class CircuitHolderHelper {
 	}
 
 	private static void CollectNetworkHolders(IComputer parentComputer, List<ICircuitHolder> result, HashSet<ICircuitHolder> seen) {
-		CableNetwork net = (parentComputer as Computer)?.DataCableNetwork;
-		if (net?.DeviceList == null) {
+		if (parentComputer == null || (parentComputer is Thing hostThing && !hostThing.IsAlive())) {
 			return;
 		}
-		for (int i = 0; i < net.DeviceList.Count; i++) {
-			if (net.DeviceList[i] is ICircuitHolder holder && seen.Add(holder)) {
-				result.Add(holder);
+		if (parentComputer is Laptop laptop && (laptop.DataCable == null || laptop.DataCable.CableNetwork == null)) {
+			return;
+		}
+
+		// Match vanilla ProgrammableChipMotherboard: use IComputer.DeviceList(), which lazily binds
+		// DataCable, reads DataDeviceList, and supports modded computers (e.g. ModularDeviceComputer).
+		List<ILogicable> devices = parentComputer.DeviceList();
+		if (devices == null || devices.Count == 0) {
+			return;
+		}
+
+		List<ICircuitHolder> networkHolders = new();
+		for (int i = 0; i < devices.Count; i++) {
+			if (devices[i] is ICircuitHolder holder
+				&& (holder is not Thing holderThing || holderThing.IsAlive())
+				&& seen.Add(holder)) {
+				networkHolders.Add(holder);
 			}
 		}
+		networkHolders.Sort(CompareHolders);
+		result.AddRange(networkHolders);
+	}
+
+	private static int CompareHolders(ICircuitHolder a, ICircuitHolder b) {
+		string nameA = GetHolderDisplayName(a);
+		string nameB = GetHolderDisplayName(b);
+		int cmp = string.Compare(nameA, nameB, StringComparison.OrdinalIgnoreCase);
+		if (cmp != 0) {
+			return cmp;
+		}
+		long idA = a is Thing ta ? ta.ReferenceId : 0L;
+		long idB = b is Thing tb ? tb.ReferenceId : 0L;
+		return idA.CompareTo(idB);
+	}
+
+	private static string GetHolderDisplayName(ICircuitHolder holder) {
+		if (holder is not Thing thing) {
+			return string.Empty;
+		}
+		return string.IsNullOrWhiteSpace(thing.CustomName) ? (thing.DisplayName ?? string.Empty) : thing.CustomName;
 	}
 }
